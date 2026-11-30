@@ -1,0 +1,59 @@
+import type { NextRequest } from "next/server";
+import { z } from "zod";
+import { Prisma } from "@/generated/prisma/client";
+import { prisma } from "@/lib/prisma";
+import { bacaJson, galatValidasi, problem } from "@/lib/api/problem";
+import { skemaKueriProduk, skemaProdukBaru } from "@/lib/schema/product.schema";
+
+// GET /api/v1/products?halaman=1&batas=10&category=Makanan
+export async function GET(request: NextRequest) {
+  const kueri = skemaKueriProduk.safeParse(
+    Object.fromEntries(request.nextUrl.searchParams),
+  );
+
+  if (!kueri.success) {
+    return problem(400, "Bad Request", {
+      detail: "Parameter kueri tidak valid.",
+      errors: z.flattenError(kueri.error).fieldErrors,
+    });
+  }
+
+  const { halaman, batas, category } = kueri.data;
+  const where = category ? { category } : {};
+
+  const [data, total] = await prisma.$transaction([
+    prisma.product.findMany({
+      where,
+      orderBy: { id: "asc" },
+      skip: (halaman - 1) * batas,
+      take: batas,
+    }),
+    prisma.product.count({ where }),
+  ]);
+
+  return Response.json({ data, meta: { halaman, batas, total } });
+}
+
+// POST /api/v1/products
+export async function POST(request: Request) {
+  const body = await bacaJson(request);
+  if (!body.ok) return body.res; // 400 jika body bukan JSON valid
+
+  const hasil = skemaProdukBaru.safeParse(body.data);
+  if (!hasil.success) return galatValidasi(hasil.error); // 422 jika tidak lolos aturan Zod
+
+  try {
+    const product = await prisma.product.create({ data: hasil.data });
+    return Response.json(product, {
+      status: 201,
+      headers: { Location: `/api/v1/products/${product.id}` },
+    });
+  } catch (e) {
+    if (e instanceof Prisma.PrismaClientKnownRequestError && e.code === "P2002") {
+      return problem(409, "Conflict", {
+        detail: `Produk dengan ID ${hasil.data.id} sudah ada.`,
+      });
+    }
+    throw e;
+  }
+}
