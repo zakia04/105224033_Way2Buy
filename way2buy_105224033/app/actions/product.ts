@@ -1,7 +1,7 @@
 
 "use server";
 
-import { revalidatePath } from "next/cache";
+import { revalidatePath, revalidateTag } from "next/cache";
 import { prisma } from "@/lib/prisma";
 import { productSchema } from "@/lib/schema/product.schema";
 import { verifyAdminToken } from "@/lib/admin-api";
@@ -44,11 +44,6 @@ export async function createProduct(
 
   try {
     await prisma.product.create({ data: validation.data });
-
-    revalidatePath("/produk");
-    revalidatePath("/admin/produk");
-
-    return { success: true, message: "Produk berhasil ditambahkan." };
   } catch (error) {
     console.error("Gagal menambahkan produk:", error);
     return {
@@ -56,6 +51,12 @@ export async function createProduct(
       message: "Produk gagal ditambahkan. Periksa ID dan nama produk.",
     };
   }
+
+  revalidateTag("produk", "max");
+  revalidatePath("/produk");
+  revalidatePath("/admin/produk");
+
+  return { success: true, message: "Produk berhasil ditambahkan." };
 }
 
 export async function updateProduct(
@@ -80,12 +81,6 @@ export async function updateProduct(
       where: { id: validation.data.id },
       data: validation.data,
     });
-
-    revalidatePath("/produk");
-    revalidatePath(`/produk/${validation.data.id}`);
-    revalidatePath("/admin/produk");
-
-    return { success: true, message: "Produk berhasil diperbarui." };
   } catch (error) {
     console.error("Gagal memperbarui produk:", error);
     return {
@@ -93,6 +88,13 @@ export async function updateProduct(
       message: "Produk gagal diperbarui atau tidak ditemukan.",
     };
   }
+
+  revalidateTag("produk", "max");
+  revalidatePath("/produk");
+  revalidatePath(`/produk/${validation.data.id}`);
+  revalidatePath("/admin/produk");
+
+  return { success: true, message: "Produk berhasil diperbarui." };
 }
 
 export async function deleteProduct(
@@ -108,11 +110,6 @@ export async function deleteProduct(
 
   try {
     await prisma.product.delete({ where: { id } });
-
-    revalidatePath("/produk");
-    revalidatePath("/admin/produk");
-
-    return { success: true, message: "Produk berhasil dihapus." };
   } catch (error) {
     console.error("Gagal menghapus produk:", error);
     return {
@@ -120,4 +117,10 @@ export async function deleteProduct(
       message: "Produk tidak dapat dihapus. Periksa apakah produk masih memiliki pesanan.",
     };
   }
+
+  revalidateTag("produk", "max");
+  revalidatePath("/produk");
+  revalidatePath("/admin/produk");
+
+  return { success: true, message: "Produk berhasil dihapus." };
 }

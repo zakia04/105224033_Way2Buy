@@ -1,3 +1,4 @@
+import { revalidateTag } from "next/cache";
 import { Prisma } from "@/generated/prisma/client";
 import { prisma } from "@/lib/prisma";
 import { bacaId, bacaJson, galatValidasi, problem } from "@/lib/api/problem";
@@ -38,16 +39,19 @@ export async function PATCH(request: Request, { params }: Ctx) {
   const hasil = skemaProdukUbah.safeParse(body.data);
   if (!hasil.success) return galatValidasi(hasil.error);
 
+  let product: Awaited<ReturnType<typeof prisma.product.update>>;
   try {
-    const product = await prisma.product.update({
+    product = await prisma.product.update({
       where: { id },
       data: hasil.data,
     });
-    return Response.json(product);
   } catch (e) {
     if (rekamanTidakAda(e)) return tidakAda(id);
     throw e;
   }
+
+  revalidateTag("produk", "max");
+  return Response.json(product);
 }
 
 // DELETE /api/v1/products/{id}
@@ -70,5 +74,6 @@ export async function DELETE(_request: Request, { params }: Ctx) {
     throw e;
   }
 
+  revalidateTag("produk", "max");
   return new Response(null, { status: 204 });
 }

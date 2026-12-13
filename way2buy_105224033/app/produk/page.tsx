@@ -4,7 +4,7 @@ import { connection } from "next/server";
 import { DatabaseUnavailable } from "@/components/features/system/DatabaseUnavailable";
 import { getPrismaDatabaseError } from "@/lib/prisma-database-error";
 import { ProductsPage } from "../../components/features/products/ProductsPage";
-import { prisma } from "@/lib/prisma";
+import { daftarProdukPublik } from "@/lib/layanan/produk";
 
 export default function ProductsRoute() {
   return (
@@ -18,9 +18,7 @@ async function loadProducts() {
   try {
     return {
       kind: "success" as const,
-      products: await prisma.product.findMany({
-        orderBy: { id: "asc" },
-      }),
+      data: await daftarProdukPublik(),
     };
   } catch (error: unknown) {
     const databaseError = getPrismaDatabaseError(error);
@@ -49,5 +47,10 @@ async function ProductsData() {
     return <DatabaseUnavailable {...result.databaseError} />;
   }
 
-  return <ProductsPage products={result.products} />;
+  return (
+    <ProductsPage
+      products={result.data.items}
+      diambilPada={result.data.diambilPada}
+    />
+  );
 }

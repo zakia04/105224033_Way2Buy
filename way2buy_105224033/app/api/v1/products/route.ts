@@ -1,4 +1,5 @@
 import type { NextRequest } from "next/server";
+import { revalidateTag } from "next/cache";
 import { z } from "zod";
 import { Prisma } from "@/generated/prisma/client";
 import { prisma } from "@/lib/prisma";
@@ -42,12 +43,9 @@ export async function POST(request: Request) {
   const hasil = skemaProdukBaru.safeParse(body.data);
   if (!hasil.success) return galatValidasi(hasil.error); // 422 jika tidak lolos aturan Zod
 
+  let product: Awaited<ReturnType<typeof prisma.product.create>>;
   try {
-    const product = await prisma.product.create({ data: hasil.data });
-    return Response.json(product, {
-      status: 201,
-      headers: { Location: `/api/v1/products/${product.id}` },
-    });
+    product = await prisma.product.create({ data: hasil.data });
   } catch (e) {
     if (e instanceof Prisma.PrismaClientKnownRequestError && e.code === "P2002") {
       return problem(409, "Conflict", {
@@ -56,4 +54,10 @@ export async function POST(request: Request) {
     }
     throw e;
   }
+
+  revalidateTag("produk", "max");
+  return Response.json(product, {
+    status: 201,
+    headers: { Location: `/api/v1/products/${product.id}` },
+  });
 }
