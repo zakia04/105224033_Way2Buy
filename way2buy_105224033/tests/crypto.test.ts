@@ -2,7 +2,7 @@
  * tests/crypto.test.ts
  *
  * Pengujian otomatis komponen kriptografi Way2Buy (AES-256-GCM).
- * Menggunakan Node.js built-in test runner (node:test) dan assert module.
+ * Menggunakan Vitest dan assert module.
  *
  * Kepatuhan Rubrik:
  * - Minimal 4 skenario uji otomatis: Implementasi ini memiliki 8 skenario (13 assertions).
@@ -10,10 +10,10 @@
  * - Menggunakan kunci sintetis yang dibangkitkan saat pengujian (tidak ada secret di repo).
  * - Menggunakan data alamat sintetis (tidak ada data pribadi).
  *
- * Jalankan: npm test
+ * Jalankan: npm run test:run
  */
 
-import { describe, it } from "node:test";
+import { describe, it } from "vitest";
 import assert from "node:assert/strict";
 import { randomBytes } from "node:crypto";
 import {

@@ -139,6 +139,34 @@ paths:
         "404":
           $ref: "#/components/responses/Problem"
 
+  /cuaca:
+    get:
+      summary: Mengambil cuaca terkini di Jakarta
+      operationId: ambilCuaca
+      responses:
+        "200":
+          description: Cuaca terkini berhasil diambil
+          content:
+            application/json:
+              schema:
+                type: object
+                required:
+                  - suhuC
+                  - waktu
+                properties:
+                  suhuC:
+                    type: number
+                    example: 31.2
+                  waktu:
+                    type: string
+                    example: "2026-10-16T15:30"
+        "503":
+          description: Layanan cuaca belum dapat dihubungi
+          content:
+            application/problem+json:
+              schema:
+                $ref: "#/components/schemas/Problem"
+
 components:
   parameters:
     IdProduk:

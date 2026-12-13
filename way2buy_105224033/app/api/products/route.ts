@@ -1,4 +1,5 @@
 import { NextResponse } from "next/server";
+import { revalidateTag } from "next/cache";
 import { getAdminTokenError, prismaErrorCode } from "@/lib/admin-api";
 import { prisma } from "@/lib/prisma";
 import { readJson } from "@/lib/read-json";
@@ -43,9 +44,9 @@ export async function POST(request: Request) {
     );
   }
 
+  let product: Awaited<ReturnType<typeof prisma.product.create>>;
   try {
-    const product = await prisma.product.create({ data: parsed.data });
-    return NextResponse.json({ product }, { status: 201 });
+    product = await prisma.product.create({ data: parsed.data });
   } catch (error: unknown) {
     const code = prismaErrorCode(error);
     if (code === "P2002") {
@@ -61,6 +62,9 @@ export async function POST(request: Request) {
       { status: 500 },
     );
   }
+
+  revalidateTag("produk", "max");
+  return NextResponse.json({ product }, { status: 201 });
 }
 
 export async function PATCH(request: Request) {
@@ -87,12 +91,12 @@ export async function PATCH(request: Request) {
     );
   }
 
+  let product: Awaited<ReturnType<typeof prisma.product.update>>;
   try {
-    const product = await prisma.product.update({
+    product = await prisma.product.update({
       where: { id: parsed.data.id },
       data: parsed.data,
     });
-    return NextResponse.json({ product });
   } catch (error: unknown) {
     const code = prismaErrorCode(error);
     if (code === "P2025") {
@@ -114,6 +118,9 @@ export async function PATCH(request: Request) {
       { status: 500 },
     );
   }
+
+  revalidateTag("produk", "max");
+  return NextResponse.json({ product });
 }
 
 export async function DELETE(request: Request) {
@@ -135,7 +142,6 @@ export async function DELETE(request: Request) {
 
   try {
     await prisma.product.delete({ where: { id } });
-    return NextResponse.json({ success: true });
   } catch (error: unknown) {
     const code = prismaErrorCode(error);
     if (code === "P2025") {
@@ -160,4 +166,7 @@ export async function DELETE(request: Request) {
       { status: 500 },
     );
   }
+
+  revalidateTag("produk", "max");
+  return NextResponse.json({ success: true });
 }
