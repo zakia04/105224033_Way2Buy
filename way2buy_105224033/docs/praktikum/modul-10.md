@@ -35,7 +35,8 @@ PostgreSQL, serta handler Next.js di `/api/auth/[...all]`. Konfigurasi berada di
 
 ## Bagian 2 — Matriks Akses
 
-Matriks yang sama disalin ke [`docs/keamanan.md`](../keamanan.md).
+Matriks akses beserta aturan kepemilikan dan kode penolakan disatukan dalam
+dokumen ini agar menjadi satu sumber rujukan.
 
 | Izin (`resource:aksi`) | Tamu | PENGGUNA | ADMIN |
 |---|:---:|:---:|:---:|
@@ -173,8 +174,6 @@ Test Files  5 failed | 6 passed (11)
 ```
 
 Kode `cakupanItem` dipulihkan sebelum regresi penuh yang lulus dijalankan.
-Cuplikan kegagalan juga disimpan di
-[`checkpoint-5-regresi-idor.md`](./checkpoint-5-regresi-idor.md).
 
 ### Uji curl API pengguna
 
