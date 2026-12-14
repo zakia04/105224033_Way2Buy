@@ -7,8 +7,12 @@ vi.mock("next/cache", () => ({
   cacheTag: vi.fn(),
 }));
 vi.mock("server-only", () => ({}));
+vi.mock("@/lib/dal", () => ({
+  ambilSesi: vi.fn(),
+}));
 
 import { revalidateTag } from "next/cache";
+import { ambilSesi } from "@/lib/dal";
 import { POST, GET } from "@/app/api/v1/products/route";
 import { prisma } from "@/lib/prisma";
 
@@ -45,11 +49,28 @@ async function clearTestData() {
   assertTestDatabase();
   await prisma.order.deleteMany();
   await prisma.product.deleteMany();
+  await prisma.user.deleteMany({ where: { id: "admin-uji" } });
 }
 
 beforeEach(async () => {
   vi.clearAllMocks();
+  vi.mocked(ambilSesi).mockResolvedValue({
+    user: {
+      id: "admin-uji",
+      name: "Admin Uji",
+      email: "admin@contoh.test",
+      role: "ADMIN",
+    },
+  });
   await clearTestData();
+  await prisma.user.create({
+    data: {
+      id: "admin-uji",
+      name: "Admin Uji",
+      email: "admin-uji@contoh.test",
+      role: "ADMIN",
+    },
+  });
   await prisma.product.create({ data: produkUji });
 });
 
@@ -71,6 +92,7 @@ describe("GET /api/v1/products", () => {
     expect(response.headers.get("content-type")).toContain("application/json");
     expect(body.data).toHaveLength(1);
     expect(body.data[0].id).toBe(produkUji.id);
+    expect(body.data[0]).not.toHaveProperty("pemilikId");
     expect(body.meta).toEqual({ halaman: 1, batas: 10, total: 1 });
     expect(revalidateTag).not.toHaveBeenCalled();
   });
@@ -90,6 +112,20 @@ describe("GET /api/v1/products", () => {
 });
 
 describe("POST /api/v1/products", () => {
+  it("menolak mutasi tanpa sesi", async () => {
+    vi.mocked(ambilSesi).mockResolvedValue(null);
+    const request = new Request("http://localhost/api/v1/products", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify(payloadBaru),
+    });
+
+    const response = await POST(request);
+
+    expect(response.status).toBe(401);
+    expect(revalidateTag).not.toHaveBeenCalled();
+  });
+
   it("membuat produk dan mengembalikan Location", async () => {
     const request = new Request("http://localhost/api/v1/products", {
       method: "POST",
@@ -105,6 +141,10 @@ describe("POST /api/v1/products", () => {
       "/api/v1/products/P9002",
     );
     expect(revalidateTag).toHaveBeenCalledWith("produk", "max");
+    const savedProduct = await prisma.product.findUnique({
+      where: { id: "P9002" },
+    });
+    expect(savedProduct?.pemilikId).toBe("admin-uji");
   });
 
   it.each([

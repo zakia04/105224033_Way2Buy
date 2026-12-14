@@ -6,8 +6,12 @@ vi.mock("next/cache", () => ({
   cacheTag: vi.fn(),
 }));
 vi.mock("server-only", () => ({}));
+vi.mock("@/lib/dal", () => ({
+  ambilSesi: vi.fn(),
+}));
 
 import { revalidateTag } from "next/cache";
+import { ambilSesi } from "@/lib/dal";
 import {
   DELETE,
   GET,
@@ -51,6 +55,14 @@ const ctx = (productId: string) => ({
 
 beforeEach(async () => {
   vi.clearAllMocks();
+  vi.mocked(ambilSesi).mockResolvedValue({
+    user: {
+      id: "admin-uji",
+      name: "Admin Uji",
+      email: "admin@contoh.test",
+      role: "ADMIN",
+    },
+  });
   await clearTestData();
   await prisma.product.create({ data: produkUji });
 });
@@ -69,7 +81,9 @@ describe("rute /api/v1/products/{id}", () => {
 
     expect(response.status).toBe(200);
     expect(response.headers.get("content-type")).toContain("application/json");
-    expect((await response.json()).id).toBe(id);
+    const body = await response.json();
+    expect(body.id).toBe(id);
+    expect(body).not.toHaveProperty("pemilikId");
   });
 
   it("GET mengembalikan 404 untuk produk yang tidak ada", async () => {
@@ -99,6 +113,27 @@ describe("rute /api/v1/products/{id}", () => {
       "Deskripsi produk diperbarui.",
     );
     expect(revalidateTag).toHaveBeenCalledWith("produk", "max");
+  });
+
+  it("PATCH menyembunyikan item di luar cakupan pengguna", async () => {
+    vi.mocked(ambilSesi).mockResolvedValue({
+      user: {
+        id: "pengguna-lain",
+        name: "Pengguna",
+        email: "user@contoh.test",
+        role: "PENGGUNA",
+      },
+    });
+    const request = new Request(`http://localhost/api/v1/products/${id}`, {
+      method: "PATCH",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ description: "Tidak boleh diubah." }),
+    });
+
+    const response = await PATCH(request, ctx(id));
+
+    expect(response.status).toBe(404);
+    expect(revalidateTag).not.toHaveBeenCalled();
   });
 
   it("PATCH menolak nilai tidak valid tanpa menginvalidasi cache", async () => {
@@ -132,6 +167,39 @@ describe("rute /api/v1/products/{id}", () => {
       ctx(id),
     );
     expect(getResponse.status).toBe(404);
+  });
+
+  it("DELETE mengembalikan 401 tanpa sesi", async () => {
+    vi.mocked(ambilSesi).mockResolvedValue(null);
+
+    const response = await DELETE(
+      new Request(`http://localhost/api/v1/products/${id}`),
+      ctx(id),
+    );
+
+    expect(response.status).toBe(401);
+    expect(revalidateTag).not.toHaveBeenCalled();
+    expect(await prisma.product.findUnique({ where: { id } })).not.toBeNull();
+  });
+
+  it("DELETE mengembalikan 404 jika item bukan milik pengguna", async () => {
+    vi.mocked(ambilSesi).mockResolvedValue({
+      user: {
+        id: "pengguna-lain",
+        name: "Pengguna",
+        email: "user@contoh.test",
+        role: "PENGGUNA",
+      },
+    });
+
+    const response = await DELETE(
+      new Request(`http://localhost/api/v1/products/${id}`),
+      ctx(id),
+    );
+
+    expect(response.status).toBe(404);
+    expect(revalidateTag).not.toHaveBeenCalled();
+    expect(await prisma.product.findUnique({ where: { id } })).not.toBeNull();
   });
 
   it("DELETE mengembalikan 404 untuk produk yang tidak ada", async () => {

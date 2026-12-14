@@ -5,6 +5,9 @@ import { Prisma } from "@/generated/prisma/client";
 import { prisma } from "@/lib/prisma";
 import { bacaJson, galatValidasi, problem } from "@/lib/api/problem";
 import { skemaKueriProduk, skemaProdukBaru } from "@/lib/schema/product.schema";
+import { ambilSesi } from "@/lib/dal";
+import { boleh, type Pengguna } from "@/lib/otorisasi";
+import { buatItemMilik } from "@/lib/layanan/item";
 
 // GET /api/v1/products?halaman=1&batas=10&category=Makanan
 export async function GET(request: NextRequest) {
@@ -28,6 +31,18 @@ export async function GET(request: NextRequest) {
       orderBy: { id: "asc" },
       skip: (halaman - 1) * batas,
       take: batas,
+      select: {
+        id: true,
+        name: true,
+        category: true,
+        origin: true,
+        price: true,
+        rating: true,
+        illustration: true,
+        description: true,
+        createdAt: true,
+        updatedAt: true,
+      },
     }),
     prisma.product.count({ where }),
   ]);
@@ -37,6 +52,23 @@ export async function GET(request: NextRequest) {
 
 // POST /api/v1/products
 export async function POST(request: Request) {
+  const sesi = await ambilSesi();
+  if (!sesi) {
+    return problem(401, "Unauthorized", {
+      detail: "Sesi masuk diperlukan.",
+    });
+  }
+
+  const p: Pengguna = {
+    id: sesi.user.id,
+    peran: sesi.user.role,
+  };
+  if (!boleh(p, "item:buat")) {
+    return problem(403, "Forbidden", {
+      detail: "Kamu tidak memiliki izin untuk membuat item.",
+    });
+  }
+
   const body = await bacaJson(request);
   if (!body.ok) return body.res; // 400 jika body bukan JSON valid
 
@@ -45,7 +77,7 @@ export async function POST(request: Request) {
 
   let product: Awaited<ReturnType<typeof prisma.product.create>>;
   try {
-    product = await prisma.product.create({ data: hasil.data });
+    product = await buatItemMilik(p, hasil.data);
   } catch (e) {
     if (e instanceof Prisma.PrismaClientKnownRequestError && e.code === "P2002") {
       return problem(409, "Conflict", {
