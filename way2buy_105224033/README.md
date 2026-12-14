@@ -10,6 +10,7 @@
 Way2Buy adalah platform marketplace jasa titip (jastip) produk lokal dari berbagai daerah di Indonesia yang menghubungkan konsumen dengan jastiper lokal terpercaya. Melalui platform ini, konsumen dapat mencari dan memesan kuliner, kriya, fashion, serta oleh-oleh khas nusantara tanpa harus mendatangi kota asal secara fisik.
 
 Dokumen teknis Modul 4 (App Router): [`docs/praktikum/modul-04.md`](./docs/praktikum/modul-04.md).
+Dokumen teknis Modul 10 (Autentikasi dan Otorisasi): [`docs/praktikum/modul-10.md`](./docs/praktikum/modul-10.md).
 
 ---
 
@@ -107,8 +108,8 @@ Struktur antarmuka dikelompokkan berdasarkan fitur di folder `components/feature
    - Komponen pengelola katalog yang mengintegrasikan bilah pencarian teks dan tombol pil filter kategori secara reaktif di sisi klien.
 6. **`RequestForm`** ([`components/features/requests/RequestForm.tsx`](./components/features/requests/RequestForm.tsx)):
    - Formulir pemesanan lengkap dengan validasi komprehensif, umpan balik pesan kesalahan, pengiriman API, serta verifikasi dekripsi kriptografi interaktif.
-7. **`AuthModal`** ([`components/layout/AuthModal.tsx`](./components/layout/AuthModal.tsx)):
-   - Modal interaktif autentikasi (_Daftar / Masuk_) dengan tab switcher, validasi masukan kredensial (Aset D-01), pilihan peran (Konsumen vs Jastiper), dan simulasi sesi pengguna.
+7. **Autentikasi Better Auth** ([`app/(auth)`](./app/%28auth%29)):
+   - Halaman daftar/masuk menggunakan Server Actions dan sesi Better Auth; tombol keluar tersedia sebagai [`TombolKeluar`](./components/TombolKeluar.tsx).
 8. **`ProductDetail`** ([`components/features/products/ProductDetail.tsx`](./components/features/products/ProductDetail.tsx)):
    - Menampilkan detail produk berdasarkan ID pada URL `/produk/[id]`.
 
@@ -340,6 +341,7 @@ Pengembangan Milestone 2 menggunakan teknologi berikut:
 - **PostgreSQL** sebagai sistem manajemen basis data.
 - **Prisma ORM 7.10.1** untuk pengelolaan database.
 - **Zod 4.6.7** untuk validasi data.
+- **better-auth 1.7.30** untuk autentikasi dan otorisasi.
 - **Server Actions** untuk menangani proses pengelolaan data di sisi server.
 
 ### 3.2 Perancangan Database

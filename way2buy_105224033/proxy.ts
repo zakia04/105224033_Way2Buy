@@ -1,9 +1,20 @@
+import { getSessionCookie } from "better-auth/cookies";
 import { NextResponse, type NextRequest } from "next/server";
 import { products } from "./lib/catalog/products";
 
 export function proxy(request: NextRequest) {
-  const match = request.nextUrl.pathname.match(/^\/produk\/([^/]+)$/);
+  const pathname = request.nextUrl.pathname;
+  const isProtectedPath =
+    pathname === "/dasbor" ||
+    pathname.startsWith("/dasbor/") ||
+    pathname === "/admin" ||
+    pathname.startsWith("/admin/");
 
+  if (isProtectedPath && !getSessionCookie(request)) {
+    return NextResponse.redirect(new URL("/masuk", request.url));
+  }
+
+  const match = pathname.match(/^\/produk\/([^/]+)$/);
   if (!match) {
     return NextResponse.next();
   }
@@ -39,3 +50,7 @@ export function proxy(request: NextRequest) {
 
   return NextResponse.next();
 }
+
+export const config = {
+  matcher: ["/dasbor/:path*", "/admin/:path*", "/produk/:path*"],
+};
