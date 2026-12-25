@@ -11,6 +11,7 @@ import {
 } from "@/lib/crypto/keyring";
 import { HYBRID_KEY_ID_PATTERN } from "@/lib/crypto/hybrid";
 import { boleh } from "@/lib/otorisasi";
+import { recordSecurityEvent } from "@/lib/security/logger";
 
 const actionSchema = z.object({
   keyId: z.string().regex(HYBRID_KEY_ID_PATTERN),
@@ -46,11 +47,32 @@ export async function manageCryptoKey(formData: FormData) {
   try {
     if (parsed.data.operation === "activate") {
       await activateCryptoKey(parsed.data.keyId);
+      recordSecurityEvent({
+        eventType: "admin.crypto_key.activated",
+        severity: "INFO",
+        outcome: "success",
+        actorId: sesi.user.id,
+        resource: parsed.data.keyId,
+      });
     } else {
       await revokeCryptoKey(parsed.data.keyId);
+      recordSecurityEvent({
+        eventType: "admin.crypto_key.revoked",
+        severity: "WARN",
+        outcome: "success",
+        actorId: sesi.user.id,
+        resource: parsed.data.keyId,
+      });
     }
   } catch (error) {
     if (error instanceof CryptoKeyError) {
+      recordSecurityEvent({
+        eventType: "admin.crypto_key.action_failed",
+        severity: "WARN",
+        outcome: "failure",
+        actorId: sesi.user.id,
+        resource: parsed.data.keyId,
+      });
       const statusByCode: Record<CryptoKeyError["code"], string> = {
         KEY_ID_INVALID: "invalid",
         KEY_NOT_FOUND: "not-found",
@@ -65,6 +87,13 @@ export async function manageCryptoKey(formData: FormData) {
       redirectWithStatus(statusByCode[error.code]);
     }
     console.error("Operasi pengelolaan kunci gagal.");
+    recordSecurityEvent({
+      eventType: "admin.crypto_key.action_failed",
+      severity: "ERROR",
+      outcome: "failure",
+      actorId: sesi.user.id,
+      resource: parsed.data.keyId,
+    });
     redirectWithStatus("error");
   }
 

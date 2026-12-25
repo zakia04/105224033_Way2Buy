@@ -2,6 +2,7 @@ import { prisma } from "@/lib/prisma";
 import { bacaId, galatInternal, problem } from "@/lib/api/problem";
 import { ambilSesi } from "@/lib/dal";
 import { boleh, type Pengguna } from "@/lib/otorisasi";
+import { recordSecurityEvent } from "@/lib/security/logger";
 
 type Ctx = { params: Promise<{ id: string }> };
 
@@ -10,6 +11,12 @@ export async function GET(_request: Request, { params }: Ctx) {
   try {
     const sesi = await ambilSesi();
     if (!sesi) {
+      recordSecurityEvent({
+        eventType: "access.unauthenticated",
+        severity: "WARN",
+        outcome: "denied",
+        resource: "GET /api/v1/products/[id]/orders",
+      });
       return problem(401, "Unauthorized", {
         detail: "Sesi masuk diperlukan.",
       });
@@ -38,6 +45,13 @@ export async function GET(_request: Request, { params }: Ctx) {
     }
 
     if (!boleh(p, "item:kelola-semua") && product.pemilikId !== p.id) {
+      recordSecurityEvent({
+        eventType: "access.ownership_denied",
+        severity: "WARN",
+        outcome: "denied",
+        actorId: p.id,
+        resource: `GET /api/v1/products/${id}/orders`,
+      });
       return problem(403, "Forbidden", {
         detail: "Kamu tidak memiliki izin untuk melihat pesanan produk ini.",
       });

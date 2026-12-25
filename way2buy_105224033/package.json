@@ -3,7 +3,7 @@
   "version": "0.1.0",
   "private": true,
   "scripts": {
-    "dev": "next dev",
+    "dev": "next dev --hostname 127.0.0.1",
     "build": "next build",
     "start": "next start",
     "lint": "eslint",
@@ -14,7 +14,11 @@
     "db:migrate": "prisma migrate dev",
     "db:seed": "prisma db seed",
     "db:verify-transaction": "tsx prisma/verify-transaction.ts",
-    "crypto:keygen": "tsx scripts/crypto/generate-keypair.ts"
+    "crypto:keygen": "tsx scripts/crypto/generate-keypair.ts",
+    "security:simulate": "node --conditions=react-server --import tsx scripts/security/simulate-incident.ts",
+    "security:verify-backup": "tsx scripts/security/verify-backup-recovery.ts",
+    "backup:create": "dotenv -e .env.local -- tsx scripts/security/backup.ts",
+    "backup:restore": "dotenv -e .env.local -- tsx scripts/security/restore.ts"
   },
   "dependencies": {
     "@prisma/adapter-pg": "^7.10.1",

@@ -23,6 +23,7 @@ const mocks = vi.hoisted(() => ({
   hapusItemMilik: vi.fn(),
   cariItem: vi.fn(),
   catatKejadian: vi.fn(),
+  recordSecurityEvent: vi.fn(),
   revalidateTag: vi.fn(),
 }));
 
@@ -59,6 +60,9 @@ vi.mock("@/lib/layanan/item", () => ({
 }));
 vi.mock("@/lib/audit", () => ({
   catatKejadian: mocks.catatKejadian,
+}));
+vi.mock("@/lib/security/logger", () => ({
+  recordSecurityEvent: mocks.recordSecurityEvent,
 }));
 
 import {

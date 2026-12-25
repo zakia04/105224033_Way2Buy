@@ -533,6 +533,7 @@ BETTER_AUTH_URL=http://localhost:3000
 BETTER_AUTH_SECRET=SECRET_ACAK_MINIMAL_32_KARAKTER
 WAY2BUY_X25519_KEYRING_DIR=.lab/crypto-keys
 WAY2BUY_ENCRYPTION_KEY=
+WAY2BUY_BACKUP_ENCRYPTION_KEY=
 ADMIN_API_TOKEN=TOKEN_ADMIN_ACAK_UNTUK_ENDPOINT_LEGACY
 ```
 
@@ -546,6 +547,9 @@ jika tidak ditetapkan. Open-Meteo tidak memerlukan API key. `ADMIN_API_TOKEN`
 digunakan oleh jalur administrasi lama (`/api/products`, `/api/admin/orders`,
 dan Server Actions produk); token ini berbeda dari sesi Better Auth dan harus
 diisi dengan nilai acak yang kuat jika jalur tersebut dipakai.
+`WAY2BUY_BACKUP_ENCRYPTION_KEY` adalah key Base64 terpisah sepanjang 32 byte
+yang hanya diperlukan untuk utilitas backup terenkripsi; jangan gunakan ulang
+key enkripsi alamat atau secret aplikasi.
 
 ### 4.4 Menjalankan Pengujian Otomatis
 
@@ -554,6 +558,9 @@ lama menghapus fixture database dan sebagian melakukan `deleteMany()` tanpa
 filter. Untuk verifikasi aman, jalankan tes mock/unit yang ditinjau:
 
 ```bash
+
+Script development mengikat listener ke `127.0.0.1`; ini membatasi akses ke
+mesin lokal dan tidak menggantikan konfigurasi ingress/TLS deployment.bash
 npm run test:run -- tests/otorisasi.test.ts tests/auth-session.test.ts tests/auth-actions.test.ts tests/admin-page-access.test.ts tests/api/admin-orders-access.test.ts tests/api/crypto-route.test.ts tests/api/legacy-products-access.test.ts tests/api/v1-route-errors.test.ts tests/api/item-search.test.ts tests/api/item-idor.test.ts tests/api/items.test.ts tests/api/product-orders-access.test.ts tests/api/cuaca.test.ts tests/eksternal/cuaca.test.ts tests/components/kartu-cuaca.test.ts tests/dasbor-actions.test.ts tests/layanan/item.test.ts tests/crypto.test.ts
 npm run lint
 npx tsc --noEmit
@@ -664,6 +671,17 @@ menggantikan pengujian deployment, PostgreSQL, maupun layanan live.
 
 Screenshot baru untuk autentikasi, penolakan akses, dan respons katalog cuaca
 belum disertakan; ambil secara manual saat demonstrasi jika diminta dosen.
+
+Dokumentasi keamanan operasional mencakup
+[`docs/security/network-security.md`](./docs/security/network-security.md),
+[`docs/security/tls-configuration.md`](./docs/security/tls-configuration.md),
+[`docs/security/secrets-management.md`](./docs/security/secrets-management.md),
+[`docs/security/backup-recovery.md`](./docs/security/backup-recovery.md),
+[`docs/security/logging-and-monitoring.md`](./docs/security/logging-and-monitoring.md),
+[`docs/security/alert-analysis.md`](./docs/security/alert-analysis.md), dan
+[`docs/security/incident-response-playbook.md`](./docs/security/incident-response-playbook.md).
+Jalankan `npm run security:simulate` untuk simulasi insiden sintetis; perintah
+tersebut tidak melakukan containment jaringan sungguhan.
 
 ---
 

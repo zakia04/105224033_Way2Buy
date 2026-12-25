@@ -1,0 +1,87 @@
+[
+  {
+    "eventId": "fixture-login-01",
+    "timestamp": "2026-12-26T00:00:00.000Z",
+    "eventType": "auth.login.failure",
+    "severity": "WARN",
+    "outcome": "failure",
+    "actorId": "synthetic-account-a"
+  },
+  {
+    "eventId": "fixture-login-02",
+    "timestamp": "2026-12-26T00:00:20.000Z",
+    "eventType": "auth.login.failure",
+    "severity": "WARN",
+    "outcome": "failure",
+    "actorId": "synthetic-account-a"
+  },
+  {
+    "eventId": "fixture-login-03",
+    "timestamp": "2026-12-26T00:00:40.000Z",
+    "eventType": "auth.login.failure",
+    "severity": "WARN",
+    "outcome": "failure",
+    "actorId": "synthetic-account-a"
+  },
+  {
+    "eventId": "fixture-login-04",
+    "timestamp": "2026-12-26T00:01:00.000Z",
+    "eventType": "auth.login.failure",
+    "severity": "WARN",
+    "outcome": "failure",
+    "actorId": "synthetic-account-a"
+  },
+  {
+    "eventId": "fixture-login-05",
+    "timestamp": "2026-12-26T00:01:20.000Z",
+    "eventType": "auth.login.failure",
+    "severity": "WARN",
+    "outcome": "failure",
+    "actorId": "synthetic-account-a"
+  },
+  {
+    "eventId": "fixture-admin-01",
+    "timestamp": "2026-12-26T00:02:00.000Z",
+    "eventType": "access.unauthorized",
+    "severity": "WARN",
+    "outcome": "denied",
+    "actorId": "synthetic-user-b",
+    "resource": "GET /api/v1/pengguna"
+  },
+  {
+    "eventId": "fixture-admin-02",
+    "timestamp": "2026-12-26T00:02:20.000Z",
+    "eventType": "access.unauthorized",
+    "severity": "WARN",
+    "outcome": "denied",
+    "actorId": "synthetic-user-b",
+    "resource": "GET /api/v1/pengguna"
+  },
+  {
+    "eventId": "fixture-admin-03",
+    "timestamp": "2026-12-26T00:02:40.000Z",
+    "eventType": "access.unauthorized",
+    "severity": "WARN",
+    "outcome": "denied",
+    "actorId": "synthetic-user-b",
+    "resource": "GET /api/v1/pengguna"
+  },
+  {
+    "eventId": "fixture-idor-01",
+    "timestamp": "2026-12-26T00:03:00.000Z",
+    "eventType": "access.ownership_denied",
+    "severity": "WARN",
+    "outcome": "denied",
+    "actorId": "synthetic-user-c",
+    "resource": "GET /api/v1/products/P9001/orders"
+  },
+  {
+    "eventId": "fixture-idor-02",
+    "timestamp": "2026-12-26T00:03:20.000Z",
+    "eventType": "access.ownership_denied",
+    "severity": "WARN",
+    "outcome": "denied",
+    "actorId": "synthetic-user-c",
+    "resource": "GET /api/v1/products/P9002/orders"
+  }
+]

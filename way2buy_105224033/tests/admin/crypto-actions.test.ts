@@ -12,6 +12,7 @@ const mocks = vi.hoisted(() => {
     activateCryptoKey: vi.fn(),
     revokeCryptoKey: vi.fn(),
     revalidatePath: vi.fn(),
+    recordSecurityEvent: vi.fn(),
     redirect: vi.fn((path: string) => {
       throw new Error(`REDIRECT:${path}`);
     }),
@@ -32,6 +33,9 @@ vi.mock("@/lib/crypto/keyring", () => ({
   activateCryptoKey: mocks.activateCryptoKey,
   revokeCryptoKey: mocks.revokeCryptoKey,
   CryptoKeyError: mocks.CryptoKeyError,
+}));
+vi.mock("@/lib/security/logger", () => ({
+  recordSecurityEvent: mocks.recordSecurityEvent,
 }));
 
 import { manageCryptoKey } from "@/app/admin/kriptografi/actions";

@@ -3,6 +3,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 const mocks = vi.hoisted(() => ({
   findProduct: vi.fn(),
   findOrders: vi.fn(),
+  recordSecurityEvent: vi.fn(),
 }));
 
 vi.mock("server-only", () => ({}));
@@ -14,6 +15,9 @@ vi.mock("@/lib/prisma", () => ({
     product: { findUnique: mocks.findProduct },
     order: { findMany: mocks.findOrders },
   },
+}));
+vi.mock("@/lib/security/logger", () => ({
+  recordSecurityEvent: mocks.recordSecurityEvent,
 }));
 
 import { GET } from "@/app/api/v1/products/[id]/orders/route";

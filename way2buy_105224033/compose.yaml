@@ -17,6 +17,13 @@ services:
       NODE_ENV: production
       PORT: 3000
       HOSTNAME: 0.0.0.0
+      WAY2BUY_X25519_KEYRING_DIR: /run/secrets/way2buy-keyring
+
+    volumes:
+      - type: bind
+        source: ./.lab/crypto-keys
+        target: /run/secrets/way2buy-keyring
+        read_only: true
 
     security_opt:
       - no-new-privileges:true
@@ -31,3 +38,9 @@ services:
       - /app/.next/cache:size=64M,mode=1777
 
     init: true
+
+    logging:
+      driver: local
+      options:
+        max-size: "10m"
+        max-file: "5"

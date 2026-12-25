@@ -93,3 +93,40 @@ disiapkan tetapi tidak dijalankan. Hasil validasi implementasi tahap ini:
 - Tidak ada migration atau operasi database yang dijalankan.
 
 Hasil historis pada bagian 6 hanya merujuk pada pengujian AES sebelumnya.
+
+## 9. Pekerjaan keamanan aplikasi
+
+AI membantu meninjau konfigurasi jaringan, alur session/otorisasi, penanganan
+secret, skema data, backup, logging/deteksi, simulasi insiden, dan dokumentasi
+OWASP. Perubahan yang dilakukan mencakup listener dev loopback, pembatasan
+logging Docker, keyring read-only, backup PostgreSQL terenkripsi, event JSON
+yang disanitasi, tiga aturan alert, dan tes bermock. Tidak ada file `.env`
+dibuka atau ditampilkan, tidak ada operasi database development, dan tidak
+ada commit, push, atau tag yang dibuat.
+
+Verifikasi aktual pada `2026-12-25`:
+
+- Tes Vitest terpilih: **9 file, 57 tes lulus**; semuanya memakai fixture,
+  mock session/Prisma/Better Auth, atau mock kriptografi.
+- `npm run security:simulate`: lulus; 13 event sintetis memicu tiga alert
+  (`AUTH_BRUTE_FORCE`, `PRIVILEGE_ABUSE`, `IDOR_PATTERN`) dan recovery check
+  bernilai `true`. Containment ditandai `SIMULATED_ONLY`.
+- `npx tsc --noEmit`: lulus.
+- `npm run lint` dan `git diff --check`: lulus.
+- `npm run security:verify-backup`: **NOT_RUN**, exit code 2; Docker daemon
+  tidak tersedia. Tidak ada backup atau restore database nyata.
+- Gitleaks dan Nmap tidak tersedia. Pemindaian pola lokal atas 489 blob Git
+  yang dapat dijangkau mengecualikan path `.env*`, tidak mencetak nilai, dan
+  menemukan empat kandidat assignment generik pada tiga dokumen referensi dan
+  satu fixture. Pemindaian working tree atas 272 file teks menemukan tiga
+  kandidat generik pada dokumen referensi dan marker private-key sintetis
+  yang memang dipakai tes redaksi. Kandidat dokumen tidak diklasifikasikan
+  manual; hasil ini bukan pengganti Gitleaks.
+- Tidak ada tes database nyata yang dijalankan. Tes lama berisiko yang
+  memakai cleanup fixture tetap tidak dijalankan.
+- Tidak ada commit, push, merge, atau tag yang dibuat; branch tetap `main`.
+
+Aturan logging hanya mendeteksi dan memberi rekomendasi. Tidak ada rate limit,
+lockout, pemblokiran IP, central SIEM, atau tindakan containment otomatis yang
+diklaim. Konfigurasi TLS production, pemindaian jaringan eksternal, retensi
+log lintas restart/worker, dan recovery PostgreSQL tetap belum diverifikasi.
