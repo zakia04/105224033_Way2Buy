@@ -16,9 +16,31 @@ beforeEach(() => {
 
 afterEach(() => {
   vi.restoreAllMocks();
+  vi.unstubAllEnvs();
 });
 
 describe("ambilCuaca", () => {
+  it("uses the default endpoint when CUACA_API_URL is blank", async () => {
+    vi.stubEnv("CUACA_API_URL", "");
+    const fetchMock = stubFetch(async () =>
+      Response.json({
+        current: {
+          time: "2026-10-16T15:30",
+          temperature_2m: 31.2,
+        },
+      }),
+    );
+
+    await expect(ambilCuaca()).resolves.toMatchObject({ suhuC: 31.2 });
+
+    const firstCall = fetchMock.mock.calls[0];
+    expect(firstCall).toBeDefined();
+    if (!firstCall) throw new Error("Fetch seharusnya dipanggil.");
+    expect(new URL(firstCall[0].toString()).origin).toBe(
+      "https://api.open-meteo.com",
+    );
+  });
+
   it("mengubah respons valid dan meminta parameter cuaca saat ini", async () => {
     const fetchMock = stubFetch(async () =>
       Response.json({
@@ -60,6 +82,14 @@ describe("ambilCuaca", () => {
   it("mengembalikan null saat fetch timeout", async () => {
     stubFetch(async () => {
       throw new DOMException("habis", "TimeoutError");
+    });
+
+    await expect(ambilCuaca()).resolves.toBeNull();
+  });
+
+  it("mengembalikan null saat jaringan tidak tersedia", async () => {
+    stubFetch(async () => {
+      throw new TypeError("network unavailable");
     });
 
     await expect(ambilCuaca()).resolves.toBeNull();

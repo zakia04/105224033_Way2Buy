@@ -3,6 +3,7 @@ import { DatabaseUnavailable } from "@/components/features/system/DatabaseUnavai
 import { getPrismaDatabaseError } from "@/lib/prisma-database-error";
 import { RequestPage } from "../../components/features/requests/RequestPage";
 import { prisma } from "@/lib/prisma";
+import { productPublicSelect } from "@/lib/api/product-dto";
 
 export default function RequestRoute() {
   return (
@@ -16,7 +17,10 @@ async function loadProducts() {
   try {
     return {
       kind: "success" as const,
-      products: await prisma.product.findMany({ orderBy: { id: "asc" } }),
+      products: await prisma.product.findMany({
+        orderBy: { id: "asc" },
+        select: productPublicSelect,
+      }),
     };
   } catch (error: unknown) {
     const databaseError = getPrismaDatabaseError(error);

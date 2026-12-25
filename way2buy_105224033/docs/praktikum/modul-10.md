@@ -42,6 +42,7 @@ dokumen ini agar menjadi satu sumber rujukan.
 |---|:---:|:---:|:---:|
 | `item:buat` | Tidak | Ya | Ya |
 | `item:kelola-semua` | Tidak | Tidak | Ya |
+| `kriptografi:dekripsi` | Tidak | Tidak | Ya |
 | `pengguna:lihat` | Tidak | Tidak | Ya |
 | `pengguna:ubah-peran` | Tidak | Tidak | Ya |
 
@@ -59,7 +60,8 @@ dan penghapusan terikat pada cakupan tersebut.
 | Tidak ada sesi pada endpoint terproteksi | `401 Unauthorized` |
 | Sesi ada tetapi izin tidak cukup | `403 Forbidden` |
 | ID tidak valid | `400 Bad Request` |
-| Objek tidak ada atau di luar cakupan pemilik | `404 Not Found` |
+| Objek tidak ada | `404 Not Found` |
+| Sesi valid tetapi tidak memiliki izin | `403 Forbidden`; beberapa endpoint mutasi menyamarkan objek di luar cakupan sebagai `404` |
 
 `pengguna:ubah-peran` sudah tercantum di matriks tetapi belum memiliki Route
 Handler atau Server Action publik; promosi ADMIN saat ini hanya melalui skrip
@@ -74,7 +76,7 @@ operator.
 | `/`, `/produk`, `/produk/[id]`, `/tentang`, `/titip` | Halaman publik; tidak memerlukan sesi. |
 | `/masuk`, `/daftar` | Halaman publik; validasi dan autentikasi dilakukan Server Action/Better Auth. |
 | `/dasbor` | `sesiWajib()` pada DAL memvalidasi sesi sebenarnya dan mengarahkan sesi kosong ke `/masuk`; daftar item memakai cakupan kepemilikan. |
-| `/admin/produk` | Proxy hanya memeriksa keberadaan cookie secara optimistik. Halaman lama memakai `ADMIN_API_TOKEN` untuk mutasi; halaman ini belum memeriksa role Better Auth di DAL. |
+| `/admin/produk` | Proxy memeriksa cookie secara optimistik; halaman juga memanggil `sesiWajib()` dan hanya merender UI untuk ADMIN. Mutasi lama tetap memerlukan `ADMIN_API_TOKEN`. |
 | `/uji-layout/a`, `/uji-layout/b`, `/uji-error`, `/uji-loading` | Halaman demonstrasi publik, tidak memuat pemeriksaan role. |
 
 ### Server Actions
@@ -101,9 +103,15 @@ operator.
 | `/api/products` — `GET` | Katalog lama yang publik. `POST`, `PATCH`, `DELETE` memeriksa `ADMIN_API_TOKEN`, bukan Better Auth. |
 | `/api/admin/orders` — `GET`, `PATCH`, `DELETE` | Memeriksa `ADMIN_API_TOKEN`; tidak menggunakan sesi/role Better Auth. |
 | `/api/orders` — `POST` | Pembuatan pesanan publik, validasi Zod dan enkripsi alamat; tidak memerlukan sesi. |
-| `/api/v1/products/[id]/orders` — `GET` | Saat ini publik dan tidak memeriksa sesi. Handler mengembalikan data pesanan terkait produk; akses data ini perlu dibatasi atau DTO-nya dipersempit sebelum produksi. |
+| `/api/v1/products/[id]/orders` — `GET` | Memverifikasi sesi melalui DAL; PENGGUNA hanya dapat membaca ringkasan pesanan produk miliknya, sedangkan ADMIN diizinkan lintas pemilik melalui `item:kelola-semua`. Respons membatasi field ke `id`, `productName`, `quantity`, `status`, dan `createdAt`; tanpa sesi `401`, bukan pemilik `403`, produk tidak ditemukan `404`, kegagalan internal `500`. |
 | `/api/v1/cuaca` — `GET` | Data cuaca publik; bukan endpoint autentikasi. |
-| `/api/crypto` — `POST` | Endpoint demonstrasi kriptografi publik; bukan endpoint autentikasi. |
+| `/api/crypto` — `POST` | Validasi Zod; enkripsi dan simulasi integritas bersifat publik. Dekripsi memerlukan sesi valid dan izin ADMIN `kriptografi:dekripsi`. Respons tidak mengirim pesan error internal. |
+
+Route daftar pesanan produk menggunakan izin ADMIN yang sudah ada,
+`item:kelola-semua`, sebagai akses lintas pemilik; tidak ada permission
+`order:*` tersendiri pada matriks saat ini. Endpoint admin pesanan lama tetap
+menggunakan `ADMIN_API_TOKEN`, sehingga mekanisme akses kedua endpoint itu
+berbeda.
 
 ### Proxy optimistik dan cookie palsu
 
@@ -117,7 +125,11 @@ DAL dan handler. Hasil uji lokal dengan cookie sintetis yang tidak valid:
 | `/dasbor` tanpa cookie | `307` dengan `Location: /masuk`. |
 | `/dasbor` dengan cookie palsu | Cookie melewati proxy, tetapi DAL tidak menemukan sesi. Next.js mengirim redirect streaming ke `/masuk` (respons HTTP awal `200`); sapaan dasbor tidak dirender. |
 | `GET /api/v1/pengguna` dengan cookie palsu | `401`; sesi diverifikasi lagi oleh DAL. |
-| `GET /admin/produk` dengan cookie palsu | `200` untuk UI administrasi lama; operasi mutasi tetap ditolak tanpa `ADMIN_API_TOKEN` (`401`). Halaman ini belum melakukan pemeriksaan role Better Auth, sebagaimana dicatat di atas. |
+| `/admin/produk` tanpa sesi valid | DAL mengarahkan ke `/masuk`; cookie yang hanya ada tetapi sesi tidak valid tidak cukup untuk merender halaman. |
+| `/admin/produk` dengan role PENGGUNA | Server Component mengarahkan ke `/dasbor`; UI admin tidak dirender. |
+| `/admin/produk` dengan role ADMIN | UI admin dirender; mutasi produk tetap memerlukan `ADMIN_API_TOKEN` pada jalur legacy. |
+| `POST /api/crypto` decrypt tanpa sesi / role PENGGUNA | `401` / `403`; fungsi dekripsi tidak dipanggil. |
+| `POST /api/crypto` decrypt sebagai ADMIN | `200`; dekripsi diizinkan oleh `kriptografi:dekripsi`. |
 
 Nilai cookie uji tidak dicantumkan. Tidak ada cookie sesi asli atau secret yang
 disimpan di dokumen ini.
@@ -247,8 +259,11 @@ diizinkan dan konfigurasi Better Auth menetapkan `input: false`.
   menunggu parameter sebelum validasi.
 - Proxy Next.js bersifat optimistik. Uji cookie palsu membuktikan cookie
   keberadaan saja bukan bukti sesi; DAL/handler harus memverifikasi kembali.
-  UI `/admin/produk` lama masih mengandalkan `ADMIN_API_TOKEN` untuk mutasi dan
-  belum memeriksa role Better Auth.
+  Halaman `/admin/produk` kini juga memverifikasi sesi serta role ADMIN di
+  server. Jalur CRUD katalog legacy tetap memakai `ADMIN_API_TOKEN`.
+- Endpoint demonstrasi `/api/crypto` sebelumnya menerima dekripsi anonim dan
+  memantulkan pesan exception. Dekripsi kini memerlukan izin ADMIN khusus,
+  payload divalidasi, dan error internal tidak dikirim ke client.
 - Secret pengembangan hanya berada di `.env`, yang diabaikan Git. `.env.example`
   hanya memuat kunci kosong; nilainya tidak disalin ke dokumentasi atau commit.
 - Uji integrasi memakai database `produk_test`, fixture sintetis, dan eksekusi

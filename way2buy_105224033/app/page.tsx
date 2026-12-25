@@ -3,6 +3,7 @@ import { HomePage } from "../components/features/home/HomePage";
 import { DatabaseUnavailable } from "@/components/features/system/DatabaseUnavailable";
 import { getPrismaDatabaseError } from "@/lib/prisma-database-error";
 import { prisma } from "@/lib/prisma";
+import { productPublicSelect } from "@/lib/api/product-dto";
 
 export default function HomeRoute() {
   return (
@@ -19,6 +20,7 @@ async function loadHomeProducts() {
       products: await prisma.product.findMany({
         orderBy: { id: "asc" },
         take: 6,
+        select: productPublicSelect,
       }),
     };
   } catch (error: unknown) {

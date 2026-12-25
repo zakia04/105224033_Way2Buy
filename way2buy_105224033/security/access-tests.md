@@ -28,7 +28,11 @@ Pada pengujian GET, server memberikan status 200 OK. Pada pengujian PATCH dan DE
 ## 5. Batasan Pengujian
 Pengujian ini membuktikan kontrol akses berbasis token admin, tetapi belum membuktikan pemisahan hak akses berdasarkan role pengguna seperti admin dan customer.
 
-Password hashing belum dapat diuji karena aplikasi saat ini belum memiliki mekanisme autentikasi akun dan penyimpanan password pengguna.
+Catatan ini adalah hasil historis pengujian Bearer token pada endpoint admin
+legacy, bukan pengujian Better Auth atau hashing password. Autentikasi akun
+Better Auth ditambahkan pada iterasi berikutnya; pengujian session, role, dan
+ownership terbaru dicatat di
+[`docs/testing/laporan-keamanan-akses.md`](../docs/testing/laporan-keamanan-akses.md).
 
 ## 6. Kesimpulan
 Berdasarkan sembilan skenario pengujian, mekanisme autentikasi token pada endpoint GET, PATCH, dan DELETE /api/admin/orders berfungsi sesuai hasil yang diharapkan. Pengujian ini menjadi bukti penerapan kontrol akses terhadap endpoint administrasi Way2Buy.

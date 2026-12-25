@@ -105,8 +105,8 @@ Berikut adalah implementasi spesifik pada komponen antarmuka yang mendukung skor
 
 Tangkapan layar pengujian antarmuka dan validasi tersimpan pada direktori [`evidence/`](./):
 
-1. **Desktop (≥ 1024 px):** [`evidence/beranda-desktop.png`](./beranda-desktop.png)
-2. **Tablet (768 px):** [`evidence/beranda-tablet.png`](./beranda-tablet.png)
-3. **Ponsel (≤ 640 px):** [`evidence/beranda-mobile.png`](./beranda-mobile.png)
-4. **Formulir Validasi Klien (State Error):** [`evidence/form-validasi.png`](./form-validasi.png)
-5. **Formulir Berhasil Submit & Enkripsi:** [`evidence/form-berhasil.png`](./form-berhasil.png)
+1. **Desktop (≥ 1024 px):** [`beranda-desktop.png`](./beranda-desktop.png)
+2. **Tablet (768 px):** [`beranda-tablet.png`](./beranda-tablet.png)
+3. **Ponsel (≤ 640 px):** [`beranda-mobile.png`](./beranda-mobile.png)
+4. **Formulir Validasi Klien (State Error):** [`form-validasi.png`](./form-validasi.png)
+5. **Formulir Berhasil Submit & Enkripsi:** [`form-berhasil.png`](./form-berhasil.png)

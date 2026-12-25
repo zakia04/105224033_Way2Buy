@@ -8,8 +8,12 @@ const mocks = vi.hoisted(() => ({
 vi.mock("next/cache", () => ({
   revalidateTag: mocks.revalidateTag,
 }));
+vi.mock("server-only", () => ({}));
 vi.mock("@/lib/dal", () => ({
   ambilSesi: vi.fn(),
+}));
+vi.mock("@/lib/prisma", () => ({
+  prisma: {},
 }));
 vi.mock("@/lib/layanan/item", () => ({
   hapusItemMilik: mocks.hapusItemMilik,

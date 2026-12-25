@@ -29,6 +29,7 @@ describe("GET /api/v1/items?q=", () => {
     );
 
     expect(response.status).toBe(200);
+    expect(response.headers.get("content-type")).toContain("application/json");
     expect(await response.json()).toEqual([]);
     expect(mocks.findMany).toHaveBeenCalledWith({
       where: { name: { contains: "%' OR 1=1--", mode: "insensitive" } },
@@ -48,7 +49,10 @@ describe("GET /api/v1/items?q=", () => {
       new Request(`http://localhost/api/v1/items?q=${"x".repeat(51)}`),
     );
 
-    expect(response.status).toBe(422);
+    expect(response.status).toBe(400);
+    expect(response.headers.get("content-type")).toContain(
+      "application/problem+json",
+    );
     expect(mocks.findMany).not.toHaveBeenCalled();
   });
 });

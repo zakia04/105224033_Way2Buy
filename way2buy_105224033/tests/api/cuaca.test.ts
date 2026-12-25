@@ -25,6 +25,7 @@ describe("GET /api/v1/cuaca", () => {
     const response = await GET();
 
     expect(response.status).toBe(200);
+    expect(response.headers.get("content-type")).toContain("application/json");
     expect(response.headers.get("cache-control")).toBe("no-store");
     await expect(response.json()).resolves.toEqual(cuacaUji);
   });
@@ -38,5 +39,11 @@ describe("GET /api/v1/cuaca", () => {
     expect(response.headers.get("content-type")).toContain(
       "application/problem+json",
     );
+    await expect(response.json()).resolves.toEqual({
+      type: "about:blank",
+      title: "Service Unavailable",
+      status: 503,
+      detail: "Layanan cuaca belum dapat dihubungi. Coba lagi beberapa saat.",
+    });
   });
 });

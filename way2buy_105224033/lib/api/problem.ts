@@ -7,9 +7,16 @@ export function problem(
   extra: Record<string, unknown> = {},
 ) {
   return Response.json(
-    { type: "about:blank", title, status, ...extra },
+    { ...extra, type: "about:blank", title, status },
     { status, headers: { "Content-Type": "application/problem+json" } },
   );
+}
+
+export function galatInternal(rute: string, error: unknown) {
+  console.error(`Gagal memproses ${rute}:`, error);
+  return problem(500, "Internal Server Error", {
+    detail: "Terjadi kesalahan internal.",
+  });
 }
 
 export function galatValidasi(error: z.ZodError) {

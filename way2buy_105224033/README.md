@@ -1,16 +1,18 @@
 # Way2Buy — Marketplace Jasa Titip Produk Lokal
 
-[![Version](https://img.shields.io/badge/version-v0.1-blue.svg)](https://github.com)
+[![Version](https://img.shields.io/badge/released-v0.2-blue.svg)](https://github.com/zakia04/105224033_Way2Buy)
 [![Framework](https://img.shields.io/badge/Next.js-16%20%7C%20React%2019-black.svg)](https://nextjs.org/)
 [![Styling](https://img.shields.io/badge/Tailwind_CSS-v4-38bdf8.svg)](https://tailwindcss.com/)
 [![Crypto](https://img.shields.io/badge/encryption-AES--256--GCM-green.svg)](https://nodejs.org/api/crypto.html)
-[![Tests](https://img.shields.io/badge/tests-8%20suites%20%7C%2013%20passed-success.svg)](./EVALUASI.md)
-[![Accessibility](https://img.shields.io/badge/Lighthouse_A11y-96%2F100-success.svg)](./evidence/LIGHTHOUSE.md)
+[![Tests](https://img.shields.io/badge/tests-Vitest%20mocked-success.svg)](./docs/testing/laporan-pengujian-api.md)
 
 Way2Buy adalah platform marketplace jasa titip (jastip) produk lokal dari berbagai daerah di Indonesia yang menghubungkan konsumen dengan jastiper lokal terpercaya. Melalui platform ini, konsumen dapat mencari dan memesan kuliner, kriya, fashion, serta oleh-oleh khas nusantara tanpa harus mendatangi kota asal secara fisik.
 
 Dokumen teknis Modul 4 (App Router): [`docs/praktikum/modul-04.md`](./docs/praktikum/modul-04.md).
 Dokumen teknis Modul 10 (Autentikasi dan Otorisasi): [`docs/praktikum/modul-10.md`](./docs/praktikum/modul-10.md).
+
+> **Status rilis:** `v0.2` adalah rilis terakhir. Pekerjaan Milestone 3 di
+> branch `main` masih dalam tahap verifikasi dan belum diberi tag `v0.3`.
 
 ---
 
@@ -36,9 +38,11 @@ Dokumen teknis Modul 10 (Autentikasi dan Otorisasi): [`docs/praktikum/modul-10.m
    - [2.5 Skenario Uji Otomatis dan Hasil (K4)](#25-skenario-uji-otomatis-dan-hasil-k4)
    - [2.6 Kepatuhan Keamanan & Data Sintetis](#26-kepatuhan-keamanan--data-sintetis)
    - [2.7 Panduan Demonstrasi Pekan 3 (±3 Menit) (K5)](#27-panduan-demonstrasi-pekan-3-3-menit-k5)
-3. [Bagian III: Cara Menjalankan Aplikasi & Pengujian](#bagian-iii-cara-menjalankan-aplikasi--pengujian)
-4. [Bagian IV: Bukti Pengerjaan (Evidence)](#bagian-iv-bukti-pengerjaan-evidence)
-5. [Bagian V: Informasi Rilis & Pengumpulan (Tag v0.1)](#bagian-v-informasi-rilis--pengumpulan-tag-v01)
+3. [Bagian III: Integrasi Logika Server dan Database (Milestone 2)](#bagian-iii-integrasi-logika-server-dan-database-milestone-2)
+4. [Bagian IV: Cara Menjalankan Aplikasi & Pengujian](#bagian-iv-cara-menjalankan-aplikasi--pengujian)
+5. [Bagian V: API, Autentikasi, dan Keamanan (Milestone 3)](#bagian-v-api-autentikasi-dan-keamanan-milestone-3)
+6. [Bagian VI: Bukti Pengerjaan (Evidence)](#bagian-vi-bukti-pengerjaan-evidence)
+7. [Bagian VII: Riwayat Rilis dan Pengumpulan](#bagian-vii-riwayat-rilis-dan-pengumpulan)
 
 ---
 
@@ -170,20 +174,25 @@ Antarmuka Way2Buy dirancang menggunakan sistem utilitas Tailwind CSS dan CSS Med
 - **Tablet (768 px):** Tata letak dua kolom pada katalog produk dan formulir permintaan, penyesuaian visual kartu produk.
 - **Desktop (&ge; 1024 px):** Tata letak penuh tiga kolom pada katalog, _split layout_ pada formulir pemesanan, serta navigasi lengkap dengan tombol CTA header.
 
-_Tangkapan layar pengujian responsif tersedia di direktori [`evidence/`](./evidence/)._
+Tangkapan layar desktop, tablet, dan ponsel dari milestone sebelumnya tersedia
+di [`docs/praktikum/evidence/`](./docs/praktikum/evidence/). Ambil ulang setelah
+perubahan Milestone 3 untuk membuktikan tampilan versi terkini.
 
 ---
 
 ### 1.10 Aksesibilitas Web
 
-Aplikasi mencapai skor **Lighthouse Accessibility 96/100** (melampaui target minimum 85):
+Aplikasi menggunakan praktik aksesibilitas berikut. Laporan dan tangkapan
+Lighthouse dari milestone sebelumnya tersedia di
+[`docs/praktikum/evidence/LIGHTHOUSE.md`](./docs/praktikum/evidence/LIGHTHOUSE.md)
+beserta tangkapan skornya; hasil tersebut belum dijalankan ulang untuk versi
+Milestone 3 ini:
 
 - Struktur semantik HTML5 (`<header>`, `<nav>`, `<main>`, `<section>`, `<article>`, `<footer>`).
 - Skip link aksesibel di setiap halaman: `<a className="skip-link" href="#main-content">`.
 - Pasangan `<label htmlFor="...">` pada seluruh input formulir.
 - Kontras warna teks memenuhi WCAG 2.1 AA (&ge; 4.5:1; teks utama menghasilkan kontras 11.2:1).
 - Ikon dekoratif ditandai dengan `aria-hidden="true"`.
-- _Laporan detail kondisi pengujian dapat dilihat pada [`evidence/LIGHTHOUSE.md`](./evidence/LIGHTHOUSE.md)._
 
 ---
 
@@ -296,7 +305,9 @@ Pengujian otomatis pada [`tests/crypto.test.ts`](./tests/crypto.test.ts) mencaku
 |  7  | Auth tag palsu ditolak                    |      **Integritas**       | Ciphertext valid dengan auth tag acak palsu                  | Dekripsi ditolak karena verifikasi tanda autentikasi gagal.                                          | ✅ **Lulus** |
 |  8  | Dua kali enkripsi menghasilkan IV berbeda | **Keacakan (Randomness)** | Plaintext yang sama dienkripsi 2 kali                        | Menghasilkan IV dan ciphertext yang berbeda, namun keduanya dapat didekripsi ke plaintext yang sama. | ✅ **Lulus** |
 
-_Laporan eksekusi lengkap dapat dilihat pada file [`EVALUASI.md`](./EVALUASI.md)._
+_Dokumentasi komponen kriptografi tersedia pada
+[`docs/evaluasi-keamanan-kripto.md`](./docs/evaluasi-keamanan-kripto.md);
+hasil tes aktual berasal dari eksekusi Vitest._
 
 ---
 
@@ -316,15 +327,14 @@ Panduan alur demonstrasi individual pada pertemuan pekan 3:
    - Jelaskan konsep Way2Buy dan tabel kebutuhan data: **D-05 Alamat Pengiriman Konsumen** dipilih sebagai fokus implementasi kriptografi karena memuat informasi pribadi (PII) yang rentan terhadap kebocoran basis data (**T-09/T-10**) dan manipulasi (**T-03**).
    - Jelaskan parameter kriptografi: **AES-256-GCM**, IV 12 byte (CSPRNG), Auth Tag 16 byte, representasi Base64.
 2. **Menit 0:45 – 1:45 (Demonstrasi Implementasi & Alur Produk - K3):**
-   - Buka halaman `/titip` di browser.
-   - Isi formulir titip dan lakukan submit pesanan titip: tunjukkan bahwa alamat otomatis dienkripsi oleh server API.
-   - Tunjukkan keluaran ciphertext, IV, dan authentication tag. Lakukan klik tombol **Verifikasi Dekripsi** untuk membuktikan bahwa alamat berhasil didekripsi kembali secara utuh.
+   - Buka halaman `/titip` dan gunakan hanya data sintetis. Setelah submit, halaman menampilkan nomor pesanan; alamat dienkripsi server sebelum disimpan dan ciphertext tidak ditampilkan pada UI.
+   - Untuk bukti teknis enkripsi/dekripsi dan deteksi perubahan, jalankan tes `tests/crypto.test.ts`. Endpoint demonstrasi `/api/crypto` tidak memiliki tombol dekripsi pada UI; operasi dekripsi melalui endpoint memerlukan sesi ADMIN terverifikasi.
 3. **Menit 1:45 – 2:30 (Pengujian Otomatis - K4):**
-   - Buka terminal dan jalankan `npm test`.
-   - Tunjukkan 8 skenario pengujian unit (13 assertions) yang mencakup uji positif, negatif, batas (500 vs 501 char), integritas, dan keacakan IV. Tunjukkan bahwa seluruh skenario lulus (0 fail).
+   - Buka terminal dan jalankan `npm run test:run -- tests/crypto.test.ts`.
+   - Tunjukkan hasil eksekusi aktual dan skenario positif, negatif, batas input, integritas, serta keacakan IV; jangan mengandalkan angka hasil historis.
 4. **Menit 2:30 – 3:00 (Kepatuhan Repositori & Penutupan - K5):**
-   - Tunjukkan file [`.env.example`](./.env.example) dan konfirmasi tidak ada kunci privat/data pribadi di repositori.
-   - Tunjukkan dokumentasi pelengkap: [`AI_LOG.md`](./AI_LOG.md), [`KEPUTUSAN.md`](./KEPUTUSAN.md), dan [`EVALUASI.md`](./EVALUASI.md).
+   - Tunjukkan template [`.env.example`](./.env.example); jangan membuka atau menampilkan `.env` maupun kunci aktif.
+   - Tunjukkan dokumentasi yang tersedia: [`docs/evaluasi-keamanan-kripto.md`](./docs/evaluasi-keamanan-kripto.md), [`docs/keamanan.md`](./docs/keamanan.md), dan [`docs/testing/laporan-keamanan-akses.md`](./docs/testing/laporan-keamanan-akses.md).
 
 ---
 
@@ -334,7 +344,7 @@ Panduan alur demonstrasi individual pada pertemuan pekan 3:
 
 Pengembangan Milestone 2 menggunakan teknologi berikut:
 
-- **Next.js 16.4.0** sebagai framework aplikasi web.
+- **Next.js 16.5.1** sebagai framework aplikasi web.
 - **React 19.3.0** untuk membangun antarmuka pengguna.
 - **TypeScript** sebagai bahasa pemrograman.
 - **Tailwind CSS v4** untuk desain antarmuka.
@@ -500,15 +510,15 @@ Pengujian otomatis pada `tests/crypto.test.ts` menghasilkan 13 pengujian berhasi
 
 ### 4.1 Prasyarat
 
-- **Node.js** versi ≥ 18.x (direkomendasikan Node.js v20+)
-- **npm** versi ≥ 9.x
+- **Node.js** versi ≥ 20.9 (persyaratan Next.js 16)
+- **npm** dan PostgreSQL yang dapat diakses melalui `DATABASE_URL`
 
 ### 4.2 Instalasi Dependensi
 
 Jalankan perintah berikut di dalam direktori `way2buy`:
 
 ```bash
-npm install
+npm ci
 ```
 
 ### 4.3 Menyiapkan Variabel Lingkungan
@@ -519,22 +529,38 @@ Bangkitkan kunci enkripsi acak 32-byte (Base64) menggunakan CSPRNG:
 node -e "console.log(require('node:crypto').randomBytes(32).toString('base64'))"
 ```
 
-Salin contoh konfigurasi lingkungan ke file `.env.local`:
+Salin contoh konfigurasi lingkungan ke file `.env.local` (PowerShell):
 
-```bash
-cp .env.example .env.local
+```powershell
+Copy-Item .env.example .env.local
 ```
 
-Buka file `.env.local` dan masukkan kunci yang baru dibangkitkan:
+Isi nilai lokal yang sesuai pada `.env.local`; jangan commit file ini:
 
 ```dotenv
+DATABASE_URL=URL_POSTGRESQL_LOKAL
+BETTER_AUTH_URL=http://localhost:3000
+BETTER_AUTH_SECRET=SECRET_ACAK_MINIMAL_32_KARAKTER
 WAY2BUY_ENCRYPTION_KEY=PASTE_KUNCI_BASE64_HASIL_PERINTAH_DI_ATAS
+ADMIN_API_TOKEN=TOKEN_ADMIN_ACAK_UNTUK_ENDPOINT_LEGACY
 ```
+
+`CUACA_API_URL` bersifat opsional; aplikasi memakai endpoint publik Open-Meteo
+jika tidak ditetapkan. Open-Meteo tidak memerlukan API key. `ADMIN_API_TOKEN`
+digunakan oleh jalur administrasi lama (`/api/products`, `/api/admin/orders`,
+dan Server Actions produk); token ini berbeda dari sesi Better Auth dan harus
+diisi dengan nilai acak yang kuat jika jalur tersebut dipakai.
 
 ### 4.4 Menjalankan Pengujian Otomatis
 
+Jangan menjalankan seluruh suite tanpa database tes terisolasi. Beberapa tes
+lama menghapus fixture database dan sebagian melakukan `deleteMany()` tanpa
+filter. Untuk verifikasi aman, jalankan tes mock/unit yang ditinjau:
+
 ```bash
-npm test
+npm run test:run -- tests/otorisasi.test.ts tests/auth-session.test.ts tests/auth-actions.test.ts tests/admin-page-access.test.ts tests/api/admin-orders-access.test.ts tests/api/crypto-route.test.ts tests/api/legacy-products-access.test.ts tests/api/v1-route-errors.test.ts tests/api/item-search.test.ts tests/api/item-idor.test.ts tests/api/items.test.ts tests/api/product-orders-access.test.ts tests/api/cuaca.test.ts tests/eksternal/cuaca.test.ts tests/components/kartu-cuaca.test.ts tests/dasbor-actions.test.ts tests/layanan/item.test.ts tests/crypto.test.ts
+npm run lint
+npx tsc --noEmit
 ```
 
 ### 4.5 Menjalankan Aplikasi Web
@@ -551,20 +577,137 @@ Buka peramban (_browser_) pada alamat:
 
 ---
 
-## BAGIAN V: BUKTI PENGERJAAN (EVIDENCE)
+## BAGIAN V: API, AUTENTIKASI, DAN KEAMANAN (MILESTONE 3)
 
-| Jenis Bukti                          | File Bukti                                                       | Keterangan                                                |
-| ------------------------------------ | ---------------------------------------------------------------- | --------------------------------------------------------- |
-| **Tampilan Desktop (≥ 1024 px)**     | [`evidence/beranda-desktop.png`](./evidence/beranda-desktop.png) | Tata letak desktop penuh, hero banner, dan grid produk    |
-| **Tampilan Tablet (768 px)**         | [`evidence/beranda-tablet.png`](./evidence/beranda-tablet.png)   | Tata letak responsif dua kolom pada tablet                |
-| **Tampilan Ponsel (≤ 640 px)**       | [`evidence/beranda-mobile.png`](./evidence/beranda-mobile.png)   | Tata letak kolom tunggal dan navigasi adaptif mobile      |
-| **Validasi Formulir (Client-side)**  | [`evidence/form-validasi.png`](./evidence/form-validasi.png)     | State pesan kesalahan saat input tidak valid              |
-| **Pengiriman Formulir Berhasil**     | [`evidence/form-berhasil.png`](./evidence/form-berhasil.png)     | Konfirmasi pesanan dan hasil enkripsi data alamat         |
-| **Laporan Lighthouse Accessibility** | [`evidence/LIGHTHOUSE.md`](./evidence/LIGHTHOUSE.md)             | Bukti skor aksesibilitas 96/100 beserta kondisi pengujian |
+### 6.1 Teknologi dan arsitektur
+
+Way2Buy menggunakan Next.js 16 App Router, React 19, TypeScript, Zod,
+Better Auth, Prisma 7 dengan adapter PostgreSQL, serta Vitest. Route Handler
+v1 berada di `app/api/v1/`; Prisma diakses dari server melalui helper dan
+layanan di `lib/`. Halaman publik merender katalog; mutasi terikat pada sesi,
+permission, kepemilikan, atau token admin legacy sesuai jalur yang dipanggil.
+
+### 6.2 REST API v1
+
+OpenAPI 3.1 adalah kontrak untuk operasi v1 di
+[`docs/api/openapi.yaml`](./docs/api/openapi.yaml); dokumentasi keamanan dan
+pengujian tersedia di [`docs/keamanan.md`](./docs/keamanan.md) dan
+[`docs/testing/laporan-pengujian-api.md`](./docs/testing/laporan-pengujian-api.md).
+Endpoint yang didokumentasikan:
+
+| Method dan path | Kegunaan | Akses |
+|---|---|---|
+| `GET /api/v1/products` | Katalog dengan pagination dan filter kategori | Publik |
+| `POST /api/v1/products` | Membuat produk | Sesi; izin `item:buat`; pemilik dari sesi |
+| `GET /api/v1/products/{id}` | Detail produk | Publik |
+| `PATCH /api/v1/products/{id}` | Memperbarui produk | Sesi; pemilik atau ADMIN |
+| `DELETE /api/v1/products/{id}` | Menghapus produk | Sesi; pemilik atau ADMIN; menolak produk berpesanan |
+| `GET /api/v1/products/{id}/orders` | Ringkasan pesanan produk | Sesi; pemilik atau ADMIN |
+| `GET /api/v1/items?q=` | Pencarian item | Publik |
+| `PATCH /api/v1/items/{id}` | Memperbarui item | Sesi; pemilik atau ADMIN |
+| `DELETE /api/v1/items/{id}` | Menghapus item | Sesi; pemilik atau ADMIN |
+| `GET /api/v1/pengguna` | Daftar DTO pengguna terbatas | Sesi dan izin `pengguna:lihat` (ADMIN) |
+| `GET /api/v1/cuaca` | Data cuaca eksternal | Publik |
+
+Error pada API v1 menggunakan `application/problem+json` (Problem Details
+RFC 9457). Validasi request menggunakan Zod; response sukses memakai DTO untuk
+mencegah field internal atau sensitif ikut terkirim.
+
+### 6.3 Endpoint legacy
+
+Di luar kontrak utama v1 masih ada:
+
+- `POST /api/orders` untuk permintaan titip publik; alamat dienkripsi sebelum
+  disimpan.
+- `GET /api/products` untuk katalog lama; mutasi produk lama memerlukan
+  `ADMIN_API_TOKEN`.
+- `/api/admin/orders` untuk operasi pesanan berbasis Bearer `ADMIN_API_TOKEN`.
+- `POST /api/crypto` untuk enkripsi dan simulasi integritas publik; operasi
+  dekripsi memerlukan sesi ADMIN dan izin `kriptografi:dekripsi`.
+- `/api/auth/[...all]` untuk Better Auth.
+
+Route legacy tidak semuanya memakai Problem Details dan tidak tercakup dalam
+kontrak OpenAPI v1. Integrasi baru sebaiknya menggunakan API v1.
+
+### 6.4 Autentikasi dan otorisasi
+
+Better Auth memverifikasi session di server melalui
+[`lib/dal.ts`](./lib/dal.ts). Cookie default memakai prefix
+`better-auth`; cookie `httpOnly` dan `SameSite=Lax`, serta secure/prefix
+`__Secure-` ketika protokol atau konfigurasi deployment mengaktifkan HTTPS.
+`proxy.ts` hanya melakukan pemeriksaan cookie optimistik—DAL dan Route Handler
+tetap memverifikasi sesi.
+
+| Izin | PENGGUNA | ADMIN |
+|---|:---:|:---:|
+| `item:buat` | Ya | Ya |
+| `item:kelola-semua` | Tidak | Ya |
+| `pengguna:lihat` | Tidak | Ya |
+| `pengguna:ubah-peran` | Tidak | Ya |
+| `kriptografi:dekripsi` | Tidak | Ya |
+
+Produk yang dibuat melalui jalur v1 memperoleh `pemilikId` dari session.
+Pengguna biasa dibatasi ke item miliknya; ADMIN dapat mengelola lintas pemilik.
+Pendaftaran tidak menerima role dari client dan role default adalah
+`PENGGUNA`. Promosi ADMIN dilakukan oleh operator, bukan endpoint pendaftaran.
+
+### 6.5 Layanan eksternal dan penanganan kegagalan
+
+Kartu cuaca Open-Meteo tampil di katalog `/produk`. Helper memvalidasi payload,
+memberi batas timeout, dan mengembalikan status gagal yang dipetakan route ke
+503; katalog tetap dapat dipakai ketika cuaca tidak tersedia. Tidak diperlukan
+API key.
+
+### 6.6 Pengujian aman dan bukti
+
+Tes API/keamanan yang dijalankan dalam verifikasi menggunakan mock Prisma,
+session, dan layanan eksternal. Laporan mencatat command, jumlah hasil aktual,
+serta batasan. Empat tes berbasis database nyata tidak dijalankan karena
+melakukan cleanup fixture, termasuk `deleteMany()`. Hasil tes mock tidak
+menggantikan pengujian deployment, PostgreSQL, maupun layanan live.
+
+Screenshot baru untuk autentikasi, penolakan akses, dan respons katalog cuaca
+belum disertakan; ambil secara manual saat demonstrasi jika diminta dosen.
 
 ---
 
-## BAGIAN V: INFORMASI RILIS & PENGUMPULAN (TAG v0.1)
+## BAGIAN VI: BUKTI PENGERJAAN (EVIDENCE)
+
+Direktori `evidence/` pada root tidak tersedia. Screenshot milestone
+sebelumnya ada di `docs/praktikum/evidence/`, tetapi tidak otomatis menjadi
+bukti untuk semua perilaku Milestone 3. Dokumen Lighthouse dan gambar skor
+merupakan hasil terdahulu, bukan pengukuran ulang Milestone 3. Dokumentasi dan
+hasil tes yang tersedia:
+
+| Bukti | Lokasi |
+|---|---|
+| Kontrak REST API v1 | [`docs/api/openapi.yaml`](./docs/api/openapi.yaml) |
+| Hasil tes API mock | [`docs/testing/laporan-pengujian-api.md`](./docs/testing/laporan-pengujian-api.md) |
+| Evaluasi keamanan dan matriks akses | [`docs/keamanan.md`](./docs/keamanan.md) |
+| Hasil tes autentikasi/otorisasi | [`docs/testing/laporan-keamanan-akses.md`](./docs/testing/laporan-keamanan-akses.md) |
+| Tangkapan respons error API v1 terdahulu | [`docs/praktikum/evidence/curl-products.png`](./docs/praktikum/evidence/curl-products.png) |
+| Screenshot tampilan dan responsif milestone sebelumnya | [`docs/praktikum/evidence/`](./docs/praktikum/evidence/) |
+
+Screenshot yang perlu diperbarui atau diambil manual sebelum pengumpulan:
+
+1. Beranda/katalog versi terkini pada desktop, tablet, dan ponsel.
+2. Katalog versi terkini dengan kartu cuaca Open-Meteo tampil serta kondisi
+   fallback yang tetap membiarkan katalog digunakan.
+3. PENGGUNA ditolak dari `/admin/produk` dan ADMIN dapat membuka halaman
+   tersebut. Jangan tampilkan token pada screenshot.
+4. Respons API tanpa sesi (`401`), role tidak berizin (`403`), dan kasus
+   ownership (`404`) pada API v1 menggunakan data sintetis; jangan tampilkan
+   cookie/token. Screenshot `curl-products.png` yang ada hanya menunjukkan
+   respons `422`, bukan pengganti skenario tersebut.
+5. Output 18 suite tes aman dan hasil lint/typecheck terbaru.
+6. Hasil Lighthouse terkini jika rubrik membutuhkan skor aksesibilitas; skor
+   terdahulu tidak diklaim sebagai hasil Milestone 3.
+
+---
+
+## BAGIAN VII: RIWAYAT RILIS DAN PENGUMPULAN
+
+### Tag v0.1
 
 - **Versi Tag:** `v0.1`
 - **Perintah Pembuatan Tag:**
@@ -574,7 +717,7 @@ Buka peramban (_browser_) pada alamat:
   ```
 - **Catatan Pengumpulan:** Tautan repositori GitHub dan tag `v0.1` diserahkan melalui kolom teks daring sesuai instruksi. Komit yang dinilai adalah komit yang ditunjuk oleh tag `v0.1`.
 
-## BAGIAN V: INFORMASI RILIS DAN PENGUMPULAN (TAG v0.2)
+### Tag v0.2
 
 ### Versi Produk
 

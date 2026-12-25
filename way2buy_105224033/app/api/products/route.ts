@@ -4,13 +4,20 @@ import { getAdminTokenError, prismaErrorCode } from "@/lib/admin-api";
 import { prisma } from "@/lib/prisma";
 import { readJson } from "@/lib/read-json";
 import { productSchema } from "@/lib/schema/product.schema";
+import {
+  dtoProdukPublik,
+  productPublicSelect,
+} from "@/lib/api/product-dto";
 
 export async function GET() {
   try {
     const products = await prisma.product.findMany({
       orderBy: { id: "asc" },
+      select: productPublicSelect,
     });
-    return NextResponse.json({ products });
+    return NextResponse.json({
+      products: products.map(dtoProdukPublik),
+    });
   } catch (error: unknown) {
     console.error("Gagal membaca katalog produk:", error);
     return NextResponse.json(

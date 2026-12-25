@@ -1,5 +1,6 @@
 import { cacheLife, cacheTag } from "next/cache";
 import { prisma } from "@/lib/prisma";
+import { productPublicSelect } from "@/lib/api/product-dto";
 
 export async function daftarProdukPublik() {
   "use cache";
@@ -9,6 +10,7 @@ export async function daftarProdukPublik() {
 
   const items = await prisma.product.findMany({
     orderBy: { id: "asc" },
+    select: productPublicSelect,
   });
 
   return { items, diambilPada: new Date().toISOString() };

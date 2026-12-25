@@ -8,12 +8,14 @@ export type Pengguna = {
 export type Izin =
   | "item:buat"
   | "item:kelola-semua"
+  | "kriptografi:dekripsi"
   | "pengguna:lihat"
   | "pengguna:ubah-peran";
 
 export const IZIN: Record<Izin, readonly Peran[]> = {
   "item:buat": ["PENGGUNA", "ADMIN"],
   "item:kelola-semua": ["ADMIN"],
+  "kriptografi:dekripsi": ["ADMIN"],
   "pengguna:lihat": ["ADMIN"],
   "pengguna:ubah-peran": ["ADMIN"],
 };

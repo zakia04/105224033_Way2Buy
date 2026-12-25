@@ -48,7 +48,7 @@ curl.exe -s -G --data-urlencode "q=%' OR 1=1-- " http://localhost:3000/api/v1/it
 | Tahap | Hasil |
 |---|---|
 | Sebelum | Implementasi sementara menginterpolasi input ke `$queryRawUnsafe`; respons `200` mengembalikan seluruh item, termasuk item Ani dengan `tersedia: false`. |
-| Sesudah | Query menggunakan Prisma `findMany`, `contains` dengan `mode: "insensitive"`, dan batas `take: 50`. `q` divalidasi dengan Zod `trim().max(50)`. Payload yang sama menghasilkan `[]`; input lebih dari 50 karakter menghasilkan `422`. |
+| Sesudah | Query menggunakan Prisma `findMany`, `contains` dengan `mode: "insensitive"`, dan batas `take: 50`. `q` divalidasi dengan Zod `trim().max(50)`. Payload yang sama menghasilkan `[]`; input lebih dari 50 karakter menghasilkan `400 Problem Details`. |
 
 - Bukti sebelum: [a05-sqlsebelum.txt](./a05-sqlsebelum.txt)
 - Bukti sesudah: [a05-sql-sesudah.txt](./a05-sql-sesudah.txt)

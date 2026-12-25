@@ -17,7 +17,7 @@ export async function ambilCuaca(
 ): Promise<Cuaca | null> {
   try {
     const url = new URL(
-      process.env.CUACA_API_URL ??
+      process.env.CUACA_API_URL?.trim() ||
         "https://api.open-meteo.com/v1/forecast",
     );
     url.searchParams.set("latitude", String(lat));

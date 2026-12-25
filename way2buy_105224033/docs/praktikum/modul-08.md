@@ -6,16 +6,21 @@
 
 ## 1. Daftar Endpoint
 
-API versi `v1` ditempatkan di bawah `app/api/v1/` untuk melayani pengelolaan katalog produk (`Product`) dan pesanan jastip terkait (`Order`) pada aplikasi **Way2Buy**:
+API versi `v1` ditempatkan di bawah `app/api/v1/` untuk melayani katalog produk (`Product`), item, pesanan terkait (`Order`), pengguna, dan cuaca pada aplikasi **Way2Buy**:
 
 | No | Metode | Path | Kebutuhan Sistem | Kode Status yang Mungkin |
 | :--- | :--- | :--- | :--- | :--- |
-| 1 | `GET` | `/api/v1/products` | Menampilkan daftar produk (`P001`–`P006`) beserta paginasi dan filter kategori | `200`, `400` |
-| 2 | `POST` | `/api/v1/products` | Menambahkan produk jastip baru ke dalam katalog | `201`, `400`, `409`, `422` |
-| 3 | `GET` | `/api/v1/products/{id}` | Mengambil detail lengkap satu produk berdasarkan ID (contoh: `P001`) | `200`, `400`, `404` |
-| 4 | `PATCH` | `/api/v1/products/{id}` | Memperbarui sebagian atribut produk (nama, harga, asal, deskripsi) | `200`, `400`, `404`, `422` |
-| 5 | `DELETE` | `/api/v1/products/{id}` | Menghapus produk apabila tidak memiliki relasi pesanan (`Order`) | `204`, `400`, `404`, `409` |
-| 6 | `GET` | `/api/v1/products/{id}/orders` | Mengambil daftar pesanan (`Order`) yang terhubung dengan produk tertentu | `200`, `400`, `404` |
+| 1 | `GET` | `/api/v1/products` | Menampilkan daftar produk beserta paginasi dan filter kategori; publik | `200`, `400`, `500` |
+| 2 | `POST` | `/api/v1/products` | Membuat produk; sesi dan izin `item:buat`, pemilik berasal dari sesi | `201`, `400`, `401`, `403`, `409`, `422`, `500` |
+| 3 | `GET` | `/api/v1/products/{id}` | Mengambil DTO detail produk berdasarkan ID; publik | `200`, `400`, `404`, `500` |
+| 4 | `PATCH` | `/api/v1/products/{id}` | Memperbarui sebagian atribut; sesi, pemilik atau ADMIN | `200`, `400`, `401`, `404`, `409`, `422`, `500` |
+| 5 | `DELETE` | `/api/v1/products/{id}` | Menghapus produk milik sendiri atau lintas pemilik untuk ADMIN; menolak produk berpesanan | `204`, `400`, `401`, `404`, `409`, `500` |
+| 6 | `GET` | `/api/v1/products/{id}/orders` | Ringkasan pesanan produk; PENGGUNA pemilik atau ADMIN dengan izin `item:kelola-semua` | `200`, `400`, `401`, `403`, `404`, `500` |
+| 7 | `GET` | `/api/v1/items?q=` | Mencari item publik; query maksimal 50 karakter | `200`, `400`, `500` |
+| 8 | `PATCH` | `/api/v1/items/{id}` | Memperbarui item milik sendiri atau lintas pemilik oleh ADMIN | `200`, `400`, `401`, `404`, `409`, `422`, `500` |
+| 9 | `DELETE` | `/api/v1/items/{id}` | Menghapus item milik sendiri atau lintas pemilik oleh ADMIN | `204`, `400`, `401`, `404`, `409`, `500` |
+| 10 | `GET` | `/api/v1/pengguna` | Daftar DTO pengguna; sesi dan izin ADMIN `pengguna:lihat` | `200`, `401`, `403`, `500` |
+| 11 | `GET` | `/api/v1/cuaca` | Data cuaca publik; `503` jika layanan eksternal gagal | `200`, `503` |
 
 *(Metode yang tidak diekspor seperti `PUT` otomatis dijawab `405 Method Not Allowed` oleh Next.js, sedangkan `OPTIONS` menghasilkan `204 No Content` dengan header `Allow`)*
 
@@ -183,6 +188,9 @@ export const skemaIdProduk = z
 * **`404 Not Found`:** Parameter `id` valid secara format, tetapi rekaman tidak ditemukan di database (`findUnique` bernilai `null` atau galat Prisma `P2025`).
 * **`409 Conflict`:** Permintaan bertentangan dengan keadaan data saat ini, baik karena duplikasi primary key saat `POST` (`P2002`) maupun saat `DELETE` pada produk yang masih direferensikan oleh tabel `Order`.
 * **`422 Unprocessable Content`:** Body JSON valid secara sintaks, tetapi nilainya melanggar aturan domain Zod (misalnya `price` negatif, `category` di luar enum, atau body `{}` pada `PATCH`).
+* **`401 Unauthorized`:** Operasi mutasi atau data terbatas memerlukan sesi Better Auth yang tidak tersedia atau tidak valid.
+* **`403 Forbidden`:** Sesi valid tetapi role tidak memiliki izin, misalnya PENGGUNA meminta daftar pengguna atau membaca pesanan produk pengguna lain.
+* **`500 Internal Server Error`:** Terjadi kegagalan internal; API v1 hanya mengirim pesan generik dalam Problem Details, bukan detail database atau stack trace.
 
 ---
 
@@ -253,20 +261,26 @@ content-type: application/problem+json
 * **Dokumentasi HTML Hasil Build:** [`docs/api/index.html`](../api/index.html)
 
 ### 4.1 Keluaran `npx @redocly/cli lint`
-```text
-$ npx @redocly/cli lint docs/api/openapi.yaml
-validating docs/api/openapi.yaml...
-Woohoo! Your API description is valid.
-```
+Validasi pada Tahap 5 sebelumnya melaporkan spesifikasi valid dengan satu
+warning pada `GET /cuaca` karena operasi itu tidak mendokumentasikan respons
+4xx. Saat audit final, Redocly CLI tidak tersedia sebagai dependency lokal dan
+lint tidak dijalankan ulang agar tidak memasang dependency. Status warning
+terakhir yang diketahui tetap berlaku; validasi final berstatus belum
+terverifikasi.
 
 ### 4.2 Selisih Spesifikasi dan Implementasi yang Ditemukan & Perbaikannya
 1. **Tipe Parameter Path `id` (`string` vs `integer`):** Skema awal mengasumsikan `id` bertipe bilangan bulat, sedangkan database Way2Buy memakai kode string (`P001`–`P006`). Diperbaiki dengan mendefinisikan `IdProduk` bertipe `string` dengan pola `^P\d{3,}$` pada `components/parameters` dan menyelaraskannya dengan `skemaIdProduk`.
-2. **Deklarasi `security` Tingkat Akar:** Aturan `security-defined` pada Redocly `recommended` mewajibkan deklarasi `security`. Ditambahkan `security: []` di tingkat akar dokumen untuk menandai bahwa autentikasi belum diterapkan pada tahap Modul 8.
+2. **Deklarasi `security`:** Aturan `security-defined` pada Redocly `recommended` mewajibkan deklarasi `security`. `security: []` di tingkat akar menjadi default untuk operasi publik; operasi `GET /products/{id}/orders` sekarang menimpanya dengan skema sesi Better Auth karena route tersebut memerlukan autentikasi dan otorisasi.
 3. **Kode Status `409` pada `POST`:** Karena kolom `id` dikirim eksplisit oleh klien pada `POST /api/v1/products`, ditambahkan respons `409` pada spesifikasi `POST` untuk mencerminkan penanganan kode galat Prisma `P2002`.
 
 ---
 
-## 5. Hasil Pengujian Manual
+## 5. Hasil Pengujian Manual Historis
+
+Tabel berikut mencatat pengujian manual pada iterasi awal API. Perubahan
+autentikasi, otorisasi, dan kontrak setelahnya diverifikasi terpisah melalui
+tes mock dan OpenAPI; hasil historis ini bukan bukti bahwa request tanpa sesi
+masih berhasil pada endpoint terproteksi.
 
 | No | Metode & Endpoint | Skenario Uji | Status Harapan | Status Aktual | Hasil |
 | :--- | :--- | :--- | :---: | :---: | :---: |
@@ -288,8 +302,12 @@ Woohoo! Your API description is valid.
 
 * **Persentase Kelulusan:** **15 dari 15 kasus uji lulus (100%)** (melampaui target minimal 90%).
 
+Catatan: hasil kasus 15 adalah bukti historis sebelum route ini diberi pemeriksaan sesi dan kepemilikan, sehingga tidak membuktikan aturan akses saat ini. Implementasi terkini hanya mengizinkan pemilik produk atau ADMIN dan mengembalikan DTO terbatas; tes regresi bermock ada di [`tests/api/product-orders-access.test.ts`](../../tests/api/product-orders-access.test.ts).
+
 ### Bukti Pengujian (`curl.exe` & Bruno)
-![Bukti Output Terminal curl](evidence/curl-products.png)
+Screenshot output `curl.exe`/Bruno yang dirujuk pada iterasi awal tidak ada di
+worktree saat audit final. Tabel di atas merupakan catatan hasil historis,
+bukan screenshot atau bukti pengujian live yang tersedia untuk pengumpulan.
 
 ---
 

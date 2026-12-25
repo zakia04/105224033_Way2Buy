@@ -108,21 +108,39 @@ describe("PATCH /api/v1/items/{id}", () => {
     const response = await PATCH(request(), context(id));
 
     expect(response.status).toBe(200);
+    expect(response.headers.get("content-type")).toContain("application/json");
     expect(mocks.updateMany).toHaveBeenCalledWith({
       where: { id },
       data: { name: "Item diperbarui" },
     });
-    expect(await response.json()).toMatchObject({ id, pemilikId: "u-ani" });
+    const body = await response.json();
+    expect(body).toMatchObject({ id, name: "Item Ani", tersedia: true });
+    expect(body).not.toHaveProperty("pemilikId");
   });
 
-  it("mengembalikan 422 untuk ID yang tidak valid atau field body tambahan", async () => {
+  it("membedakan ID/body JSON invalid 400 dari field tambahan 422", async () => {
     const invalidId = await PATCH(request("invalid"), context("invalid"));
     const unknownField = await PATCH(
       request(id, { name: "Item diperbarui", pemilikId: "u-budi" }),
       context(id),
     );
+    const invalidJson = await PATCH(
+      new Request(`http://localhost/api/v1/items/${id}`, {
+        method: "PATCH",
+        headers: { "Content-Type": "application/json" },
+        body: "{",
+      }),
+      context(id),
+    );
 
-    expect(invalidId.status).toBe(422);
+    expect(invalidId.status).toBe(400);
+    expect(invalidId.headers.get("content-type")).toContain(
+      "application/problem+json",
+    );
+    expect(invalidJson.status).toBe(400);
+    expect(invalidJson.headers.get("content-type")).toContain(
+      "application/problem+json",
+    );
     expect(unknownField.status).toBe(422);
     expect(mocks.updateMany).not.toHaveBeenCalled();
   });
