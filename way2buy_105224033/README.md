@@ -3,7 +3,7 @@
 [![Version](https://img.shields.io/badge/released-v0.2-blue.svg)](https://github.com/zakia04/105224033_Way2Buy)
 [![Framework](https://img.shields.io/badge/Next.js-16%20%7C%20React%2019-black.svg)](https://nextjs.org/)
 [![Styling](https://img.shields.io/badge/Tailwind_CSS-v4-38bdf8.svg)](https://tailwindcss.com/)
-[![Crypto](https://img.shields.io/badge/encryption-AES--256--GCM-green.svg)](https://nodejs.org/api/crypto.html)
+[![Crypto](https://img.shields.io/badge/encryption-X25519%20%2B%20AES--256--GCM-green.svg)](https://nodejs.org/api/crypto.html)
 [![Tests](https://img.shields.io/badge/tests-Vitest%20mocked-success.svg)](./docs/testing/laporan-pengujian-api.md)
 
 Way2Buy adalah platform marketplace jasa titip (jastip) produk lokal dari berbagai daerah di Indonesia yang menghubungkan konsumen dengan jastiper lokal terpercaya. Melalui platform ini, konsumen dapat mencari dan memesan kuliner, kriya, fashion, serta oleh-oleh khas nusantara tanpa harus mendatangi kota asal secara fisik.
@@ -74,7 +74,7 @@ Dokumen teknis Modul 10 (Autentikasi dan Otorisasi): [`docs/praktikum/modul-10.m
 - **Jelajahi Katalog Produk:** Melihat kurasi produk khas daerah berdasarkan kategori (_Makanan_, _Minuman_, _Fashion_, _Oleh-oleh_) dan kota asal.
 - **Pencarian Produk Cepat:** Filter nama produk dan daerah secara _real-time_ di sisi klien.
 - **Pengajuan Permintaan Titip:** Formulir pemesanan produk titipan dengan validasi data masukan secara _real-time_.
-- **Integrasi Keamanan Kriptografi:** Enkripsi alamat pengiriman konsumen secara otomatis di sisi server menggunakan AES-256-GCM saat formulir dikirimkan.
+- **Integrasi Keamanan Kriptografi:** Alamat pesanan baru dienkripsi di server menggunakan X25519, HKDF-SHA-256, dan AES-256-GCM; ciphertext AES lama tetap dapat dibaca.
 
 ---
 
@@ -204,7 +204,7 @@ Berdasarkan inventarisasi aset informasi (`../security/asset-inventory.md`) dan 
 
 | No  | ID Aset  | Data yang Dilindungi                                   |                    Tujuan Keamanan (CIA)                     | Prioritas  | Alasan & Mitigasi Ancaman                                                                                                                                                                               |
 | :-: | :------: | :----------------------------------------------------- | :----------------------------------------------------------: | :--------: | :------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
-|  1  | **D-05** | **Alamat Pengiriman Konsumen** _(Fokus Implementasi)_  | **Kerahasiaan & Integritas** _(Confidentiality & Integrity)_ | **Tinggi** | Merupakan data pribadi sensitif (PII). Melindungi dari kebocoran saat penyimpanan/backup (**T-09**, **T-10**) dan manipulasi parameter pengiriman (**T-03**). Diimplementasikan dengan **AES-256-GCM**. |
+|  1  | **D-05** | **Alamat Pengiriman Konsumen** _(Fokus Implementasi)_  | **Kerahasiaan & Integritas** _(Confidentiality & Integrity)_ | **Tinggi** | Merupakan data pribadi sensitif (PII). Melindungi dari kebocoran saat penyimpanan/backup (**T-09**, **T-10**) dan manipulasi parameter pengiriman (**T-03**). Pesanan baru memakai X25519 + HKDF-SHA-256 + AES-256-GCM; format AES lama dipertahankan untuk dekripsi. |
 |  2  | **D-06** | Data Transaksi (Nominal, status, referensi pembayaran) | **Integritas & Kerahasiaan** _(Integrity & Confidentiality)_ | **Tinggi** | Mencegah manipulasi jumlah tagihan (**T-03**) dan pemalsuan respons _payment gateway_ (**T-08**). Dilindungi oleh HMAC/tanda tangan digital dan enkripsi _in-transit_ (TLS).                            |
 |  3  | **D-01** | Data Akun Konsumen (Kredensial & kontak)               |             **Kerahasiaan** _(Confidentiality)_              | **Tinggi** | Mencegah akses akun tidak sah dan _credential stuffing_ (**T-01**). Password dilindungi menggunakan algoritma _password hashing_ adaptif (Argon2id/bcrypt).                                             |
 
@@ -212,7 +212,7 @@ Berdasarkan inventarisasi aset informasi (`../security/asset-inventory.md`) dan 
 
 Komponen kriptografi dasar difokuskan pada **Alamat Pengiriman Konsumen (Aset D-05)**:
 
-- **Algoritma Terpilih:** **AES-256-GCM** (_Galois/Counter Mode_).
+- **Algoritma Terpilih:** Enkripsi hybrid **X25519 + HKDF-SHA-256 + AES-256-GCM**; AES-GCM tetap menjadi AEAD yang mengenkripsi alamat.
 - **Pustaka Kriptografi:** Pustaka resmi dan terpelihara **`node:crypto`** bawaan _Node.js_ (didukung oleh _engine_ OpenSSL).
 - **Kesesuaian Standar:** Memenuhi standar **NIST SP 800-38D**. Sandi klasik (seperti Caesar, Vigenère, atau XOR sederhana) **tidak digunakan** karena tidak memberikan jaminan keamanan modern.
 - **Kerahasiaan + Autentikasi Data (AEAD):** Selain mengenkripsi plaintext menjadi ciphertext, algoritma GCM menghasilkan _Authentication Tag_ 128-bit untuk memvalidasi bahwa ciphertext tidak mengalami _tampering_ (perubahan) selama transit atau penyimpanan.
@@ -224,36 +224,20 @@ Komponen kriptografi dasar difokuskan pada **Alamat Pengiriman Konsumen (Aset D-
 #### Alur Enkripsi (Encryption Flow)
 
 ```text
-Masukan:
-  • Alamat pengiriman (string plaintext, 1 s.d. 500 karakter)
-  • Kunci simetris 256-bit (Buffer 32 byte dari variabel lingkungan WAY2BUY_ENCRYPTION_KEY)
-Proses:
-  1. Validasi masukan (tipe string, bukan string kosong/spasi, panjang <= 500 karakter).
-  2. Bangkitkan IV acak 96-bit (12 byte) menggunakan CSPRNG crypto.randomBytes(12).
-  3. Inisialisasi cipher AES-256-GCM (createCipheriv).
-  4. Enkripsi plaintext alamat UTF-8 -> Ciphertext Buffer.
-  5. Ambil 128-bit authentication tag (cipher.getAuthTag()).
-  6. Encode hasil ke format Base64.
-Keluaran:
-  • Objek EncryptedData { ciphertext: string, iv: string, authTag: string }
+Alamat -> validasi 1–500 karakter
+  -> pasangan X25519 ephemeral dan public key penerima
+  -> rahasia bersama -> HKDF-SHA-256 (salt 32 byte)
+  -> kunci AES-256 -> AES-256-GCM (nonce 12 byte, tag 16 byte)
+  -> AAD mengikat versi, algoritma, key ID, public key ephemeral, salt, nonce
+  -> envelope v2 yang disimpan server-side
 ```
 
 #### Alur Dekripsi (Decryption Flow)
 
 ```text
-Masukan:
-  • Objek EncryptedData { ciphertext, iv, authTag } (semua format Base64)
-  • Kunci simetris 256-bit (Buffer 32 byte dari variabel lingkungan)
-Proses:
-  1. Validasi struktur objek EncryptedData.
-  2. Decode ciphertext, IV, dan authTag dari Base64 ke Buffer.
-  3. Inisialisasi decipher AES-256-GCM (createDecipheriv).
-  4. Pasang auth tag pada decipher (decipher.setAuthTag).
-  5. Dekripsi buffer ciphertext dan verifikasi integritas.
-     * Jika ciphertext atau auth tag dimodifikasi 1 bit pun,
-       OpenSSL akan melempar error autentikasi dan membatalkan dekripsi.
-Keluaran:
-  • Plaintext alamat pengiriman asli (string UTF-8)
+Envelope v2 -> validasi field + status key registry
+  -> X25519 shared secret -> HKDF-SHA-256 -> kunci AES-256
+  -> verifikasi AAD/tag AES-GCM -> plaintext hanya jika autentikasi berhasil
 ```
 
 #### Representasi Data
@@ -285,7 +269,7 @@ Komponen kriptografi diimplementasikan dan diintegrasikan secara fungsional ke d
 2. **API Endpoint Server:**
    - [`app/api/orders/route.ts`](./app/api/orders/route.ts): Endpoint pesanan yang secara otomatis mengenkripsi alamat konsumen sebelum disimpan.
    - [`app/api/crypto/route.ts`](./app/api/crypto/route.ts): Endpoint pendukung enkripsi, dekripsi, dan verifikasi integritas.
-3. **Integrasi Antarmuka:** [`components/features/requests/RequestForm.tsx`](./components/features/requests/RequestForm.tsx) — Terhubung langsung ke enkripsi server-side dan menyediakan verifikasi dekripsi instan.
+3. **Integrasi Antarmuka:** [`components/features/requests/RequestForm.tsx`](./components/features/requests/RequestForm.tsx) mengirim formulir ke Server Action; enkripsi dilakukan server-side. Formulir tidak menerima atau menampilkan plaintext hasil dekripsi.
 4. **Dokumentasi Evaluasi:** [`docs/evaluasi-keamanan-kripto.md`](./docs/evaluasi-keamanan-kripto.md) — Dokumen evaluasi teknis dan simulasi deteksi _tampering_.
 
 ---
@@ -325,13 +309,13 @@ Panduan alur demonstrasi individual pada pertemuan pekan 3:
 1. **Menit 0:00 – 0:45 (Latar Belakang & Kebutuhan Kriptografi - K1 & K2):**
    - Buka dokumen evaluasi kriptografi: [`docs/evaluasi-keamanan-kripto.md`](./docs/evaluasi-keamanan-kripto.md).
    - Jelaskan konsep Way2Buy dan tabel kebutuhan data: **D-05 Alamat Pengiriman Konsumen** dipilih sebagai fokus implementasi kriptografi karena memuat informasi pribadi (PII) yang rentan terhadap kebocoran basis data (**T-09/T-10**) dan manipulasi (**T-03**).
-   - Jelaskan parameter kriptografi: **AES-256-GCM**, IV 12 byte (CSPRNG), Auth Tag 16 byte, representasi Base64.
+   - Jelaskan alur hybrid: **X25519 + HKDF-SHA-256 + AES-256-GCM**, salt 32 byte, nonce 12 byte, auth tag 16 byte, serta AAD metadata.
 2. **Menit 0:45 – 1:45 (Demonstrasi Implementasi & Alur Produk - K3):**
    - Buka halaman `/titip` dan gunakan hanya data sintetis. Setelah submit, halaman menampilkan nomor pesanan; alamat dienkripsi server sebelum disimpan dan ciphertext tidak ditampilkan pada UI.
-   - Untuk bukti teknis enkripsi/dekripsi dan deteksi perubahan, jalankan tes `tests/crypto.test.ts`. Endpoint demonstrasi `/api/crypto` tidak memiliki tombol dekripsi pada UI; operasi dekripsi melalui endpoint memerlukan sesi ADMIN terverifikasi.
+   - Untuk bukti teknis hybrid, integrasi pesanan, kompatibilitas AES legacy, dan lifecycle key, lihat tes di `tests/crypto-hybrid.test.ts`, `tests/crypto-keyring.test.ts`, `tests/api/orders-crypto.test.ts`, dan `tests/api/crypto-route.test.ts`. Endpoint demonstrasi `/api/crypto` tidak memiliki tombol dekripsi pada UI; operasi dekripsi melalui endpoint memerlukan sesi ADMIN terverifikasi.
 3. **Menit 1:45 – 2:30 (Pengujian Otomatis - K4):**
-   - Buka terminal dan jalankan `npm run test:run -- tests/crypto.test.ts`.
-   - Tunjukkan hasil eksekusi aktual dan skenario positif, negatif, batas input, integritas, serta keacakan IV; jangan mengandalkan angka hasil historis.
+   - Jalankan `npm run test:run -- tests/crypto.test.ts tests/crypto-hybrid.test.ts tests/crypto-keyring.test.ts tests/api/orders-crypto.test.ts tests/api/crypto-route.test.ts tests/admin/crypto-actions.test.ts`.
+   - Tunjukkan hasil eksekusi aktual; tes keyring memakai mock Prisma dan direktori sementara, bukan database.
 4. **Menit 2:30 – 3:00 (Kepatuhan Repositori & Penutupan - K5):**
    - Tunjukkan template [`.env.example`](./.env.example); jangan membuka atau menampilkan `.env` maupun kunci aktif.
    - Tunjukkan dokumentasi yang tersedia: [`docs/evaluasi-keamanan-kripto.md`](./docs/evaluasi-keamanan-kripto.md), [`docs/keamanan.md`](./docs/keamanan.md), dan [`docs/testing/laporan-keamanan-akses.md`](./docs/testing/laporan-keamanan-akses.md).
@@ -421,7 +405,7 @@ Fungsi yang tersedia:
 - Create Order: Membuat pesanan baru.
 - Validasi data pesanan menggunakan Zod.
 - Memeriksa keberadaan produk melalui Prisma.
-- Mengenkripsi alamat tujuan menggunakan AES-256-GCM.
+- Mengenkripsi alamat pesanan baru melalui keyring hybrid; pembacaan data AES legacy memerlukan kunci lama.
 - Menyimpan data pesanan ke PostgreSQL.
 
 Formulir permintaan titip pada `components/features/requests/RequestForm.tsx` telah diintegrasikan dengan fungsi `createOrder()`.
@@ -523,11 +507,17 @@ npm ci
 
 ### 4.3 Menyiapkan Variabel Lingkungan
 
-Bangkitkan kunci enkripsi acak 32-byte (Base64) menggunakan CSPRNG:
+Bangkitkan pasangan kunci X25519 lokal tanpa menampilkan private key:
 
-```bash
-node -e "console.log(require('node:crypto').randomBytes(32).toString('base64'))"
+```powershell
+npm run crypto:keygen
 ```
+
+Perintah menyimpan file keypair di `.lab/crypto-keys/` (folder ignored oleh
+Git) dan menampilkan ID key saja. Deployment dapat menetapkan
+`WAY2BUY_X25519_KEYRING_DIR` ke secret volume server-side. Setelah migration
+registry diterapkan dan keyfile tersedia pada server, admin mengaktifkan key
+melalui `/admin/kriptografi`. Migration belum dijalankan otomatis.
 
 Salin contoh konfigurasi lingkungan ke file `.env.local` (PowerShell):
 
@@ -541,10 +531,16 @@ Isi nilai lokal yang sesuai pada `.env.local`; jangan commit file ini:
 DATABASE_URL=URL_POSTGRESQL_LOKAL
 BETTER_AUTH_URL=http://localhost:3000
 BETTER_AUTH_SECRET=SECRET_ACAK_MINIMAL_32_KARAKTER
-WAY2BUY_ENCRYPTION_KEY=PASTE_KUNCI_BASE64_HASIL_PERINTAH_DI_ATAS
+WAY2BUY_X25519_KEYRING_DIR=.lab/crypto-keys
+WAY2BUY_ENCRYPTION_KEY=
 ADMIN_API_TOKEN=TOKEN_ADMIN_ACAK_UNTUK_ENDPOINT_LEGACY
 ```
 
+`WAY2BUY_ENCRYPTION_KEY` hanya diperlukan untuk mendekripsi pesanan AES lama;
+nilai kosong tidak mengaktifkan fallback AES untuk pesanan baru.
+Migration registry `20261225213000_add_crypto_key_registry` harus diterapkan
+oleh operator sebelum fitur hybrid dipakai; langkah setup ini tidak
+menjalankannya otomatis.
 `CUACA_API_URL` bersifat opsional; aplikasi memakai endpoint publik Open-Meteo
 jika tidak ditetapkan. Open-Meteo tidak memerlukan API key. `ADMIN_API_TOKEN`
 digunakan oleh jalur administrasi lama (`/api/products`, `/api/admin/orders`,
@@ -733,7 +729,7 @@ Screenshot yang perlu diperbarui atau diambil manual sebelum pengumpulan:
 5. Implementasi validasi sisi server menggunakan Zod.
 6. Implementasi migration dan seed data sintetis.
 7. Integrasi penyimpanan pesanan secara persisten.
-8. Integrasi enkripsi alamat tujuan menggunakan AES-256-GCM.
+8. Integrasi enkripsi hybrid alamat pesanan dengan kompatibilitas dekripsi AES legacy.
 
 ### Perintah Pembuatan Tag
 

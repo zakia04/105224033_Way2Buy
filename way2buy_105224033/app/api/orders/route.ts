@@ -1,5 +1,5 @@
 import { NextRequest, NextResponse } from "next/server";
-import { encryptAddress, EncryptedData } from "@/lib/crypto";
+import { encryptOrderAddress } from "@/lib/crypto/keyring";
 import { prismaErrorCode } from "@/lib/admin-api";
 import { prisma } from "@/lib/prisma";
 import { readJson } from "@/lib/read-json";
@@ -41,10 +41,7 @@ export async function POST(request: NextRequest) {
       );
     }
 
-    // Penerapan Kriptografi: Enkripsi Alamat Pengiriman (Aset D-05) dengan AES-256-GCM
-    const encryptedDestination: EncryptedData = encryptAddress(
-      body.destination,
-    );
+    const encryptedDestination = await encryptOrderAddress(body.destination);
 
     const orderId = `W2B-${Date.now().toString(36).toUpperCase()}-${Math.floor(1000 + Math.random() * 9000)}`;
     const order = await prisma.order.create({
@@ -57,9 +54,9 @@ export async function POST(request: NextRequest) {
         product: product ? { connect: { id: product.id } } : undefined,
         quantity: Number(body.quantity),
         notes: body.notes,
-        destinationCiphertext: encryptedDestination.ciphertext,
-        destinationIv: encryptedDestination.iv,
-        destinationAuthTag: encryptedDestination.authTag,
+        destinationCiphertext: encryptedDestination.destinationCiphertext,
+        destinationIv: encryptedDestination.destinationIv,
+        destinationAuthTag: encryptedDestination.destinationAuthTag,
       },
     });
 
@@ -72,9 +69,13 @@ export async function POST(request: NextRequest) {
         customerName: body.name,
         product: body.product,
         quantity: order.quantity,
-        encryptedDestination,
+        encryptedDestination: {
+          ciphertext: encryptedDestination.destinationCiphertext,
+          iv: encryptedDestination.destinationIv,
+          authTag: encryptedDestination.destinationAuthTag,
+        },
         protection: {
-          algorithm: "aes-256-gcm",
+          algorithm: "X25519-HKDF-SHA256-AES-256-GCM",
           assetId: "D-05",
           assetName: "Alamat pengiriman konsumen",
           securityObjective:

@@ -3,7 +3,7 @@
 
 import { revalidatePath } from "next/cache";
 import { prisma } from "@/lib/prisma";
-import { encryptAddress } from "@/lib/crypto";
+import { encryptOrderAddress } from "@/lib/crypto/keyring";
 import { orderSchema } from "@/lib/schema/order.schema";
 
 type OrderActionResult = {
@@ -49,7 +49,7 @@ export async function createOrder(
     }
 
     // Enkripsi alamat sebelum disimpan
-    const encryptedDestination = encryptAddress(body.destination);
+    const encryptedDestination = await encryptOrderAddress(body.destination);
 
     const orderId = `W2B-${Date.now().toString(36).toUpperCase()}-${Math.floor(
       1000 + Math.random() * 9000,
@@ -68,9 +68,9 @@ export async function createOrder(
           : undefined,
         quantity: Number(body.quantity),
         notes: body.notes,
-        destinationCiphertext: encryptedDestination.ciphertext,
-        destinationIv: encryptedDestination.iv,
-        destinationAuthTag: encryptedDestination.authTag,
+        destinationCiphertext: encryptedDestination.destinationCiphertext,
+        destinationIv: encryptedDestination.destinationIv,
+        destinationAuthTag: encryptedDestination.destinationAuthTag,
       },
     });
 

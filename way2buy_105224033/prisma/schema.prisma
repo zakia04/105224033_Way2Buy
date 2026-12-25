@@ -14,6 +14,23 @@ enum OrderStatus {
   CANCELLED
 }
 
+enum CryptoKeyStatus {
+  ACTIVE
+  DECRYPT_ONLY
+  REVOKED
+}
+
+model CryptoKeyVersion {
+  id          String          @id
+  publicKey   String
+  status      CryptoKeyStatus @default(DECRYPT_ONLY)
+  createdAt   DateTime        @default(now())
+  activatedAt DateTime?
+  revokedAt   DateTime?
+
+  @@index([status])
+}
+
 model Product {
   id           String   @id
   name         String   @unique

@@ -259,6 +259,10 @@ export function ProductAdmin() {
             </p>
           </div>
 
+          <Link href="/admin/kriptografi" className="admin-back-link">
+            Pengelolaan kunci kriptografi
+          </Link>
+
           <Link href="/" className="admin-back-link">
             ← Kembali ke halaman utama
           </Link>

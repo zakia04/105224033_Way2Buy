@@ -1,219 +1,126 @@
 # Rancangan Komponen Kriptografi Way2Buy
 
-Dokumen ini menjelaskan secara teknis perancangan komponen kriptografi untuk produk Way2Buy, khususnya perlindungan alamat pengiriman konsumen menggunakan algoritma AES-256-GCM.
+Dokumen ini menjelaskan perlindungan alamat pengiriman (Aset D-05), format
+ciphertext pesanan, pengelolaan kunci, dan kompatibilitas dengan pesanan AES
+yang sudah tersimpan.
 
----
+## 1. Tujuan dan batas perlindungan
 
-## 1. Konteks Bisnis dan Aset Informasi
+Alamat tujuan pesanan dienkripsi sebelum disimpan. Nama, email, telepon,
+catatan, status, dan data produk bukan bagian dari ciphertext alamat dan tetap
+mengikuti perlindungan akses aplikasi. Enkripsi at-rest tidak menggantikan
+TLS, otorisasi server-side, kontrol akses database, maupun pengelolaan backup.
 
-Way2Buy merupakan platform perantara pemesanan produk lokal (jastip). Konsumen menitipkan pembelian produk kepada jastiper lokal yang sedang berada di kota asal produk.
+## 2. Algoritma hybrid
 
-Dalam alur bisnis ini, konsumen memberikan informasi alamat pengiriman agar jastiper atau kurir dapat mengirimkan barang yang telah dibeli. Alamat pengiriman merupakan **Personally Identifiable Information (PII)** dan diklasifikasikan sebagai:
-
-- **Aset D-05 (Data Pesanan)** dalam `security/asset-inventory.md`.
-- **Kebutuhan Keamanan:** Kerahasiaan (*Confidentiality*) dan Integritas (*Integrity*).
-- **Tingkat Prioritas:** Tinggi (*High*).
-
----
-
-## 2. Model Ancaman (Threat Model STRIDE)
-
-Berdasarkan analisis ancaman pada `security/threat-model.md`:
-
-1. **T-09 — Akses Langsung Basis Data (Information Disclosure):**  
-   Jika penyerang berhasil mengakses database Way2Buy melalui celah keamanan infrastruktur, alamat pengiriman konsumen tidak boleh terbaca dalam bentuk teks polos (*plaintext*).
-
-2. **T-10 — Kebocoran Cadangan Basis Data (Backup Disclosure):**  
-   Salinan cadangan database (Aset B-01 / F6) yang bocor atau dicuri penyerang tidak akan langsung mengekspos alamat konsumen karena data tersebut tersimpan dalam bentuk *ciphertext*. Perlindungan ini bergantung pada keamanan kunci enkripsi yang disimpan terpisah dari database.
-
-3. **T-03 — Manipulasi Parameter Pesanan (Tampering):**  
-   Pihak yang berusaha memanipulasi alamat pengiriman akan terdeteksi apabila perubahan dilakukan terhadap ciphertext atau authentication tag, karena perubahan tersebut menyebabkan verifikasi autentikasi gagal.
-
----
-
-## 3. Spesifikasi Teknis Algoritma
+Pesanan baru memakai alur berikut:
 
 ```text
-+-------------------------------------------------------------+
-|                       AES-256-GCM                           |
-|  - Cipher simetris blok : 128-bit                           |
-|  - Panjang kunci        : 256-bit (32 byte)                 |
-|  - Mode operasi         : Galois/Counter Mode (GCM)         |
-|  - Panjang IV           : 96-bit (12 byte)                  |
-|  - Authentication Tag   : 128-bit (16 byte)                 |
-|  - Sumber keacakan      : CSPRNG (crypto.randomBytes)       |
-|  - Representasi data    : Base64                            |
-|  - Batas input          : 1 s.d. 500 karakter               |
-|  - AAD                  : Tidak digunakan saat ini          |
-+-------------------------------------------------------------+
+Alamat (1–500 karakter)
+  -> validasi server
+  -> X25519: ephemeral private key + public key penerima
+  -> rahasia bersama sementara
+  -> HKDF-SHA-256 (salt 32 byte, info domain + key ID)
+  -> kunci AES-256
+  -> AES-256-GCM (nonce 12 byte, tag 16 byte, AAD metadata)
+  -> ciphertext + tag + metadata envelope v2
 ```
 
-### 3.1 Diagram Alir Enkripsi
+AAD mengikat versi, nama algoritma, key ID, ephemeral public key, salt, dan
+nonce ke authentication tag. Perubahan metadata maupun ciphertext menggagalkan
+autentikasi. Kunci turunan dan rahasia bersama dibersihkan dari Buffer setelah
+operasi selesai.
+
+Implementasi berada di `lib/crypto/hybrid.ts`; seluruh primitive berasal dari
+`node:crypto`. Envelope menggunakan versi `2` dan algoritma
+`X25519-HKDF-SHA256-AES-256-GCM`.
+
+## 3. Penyimpanan dan kompatibilitas
+
+Schema Order tidak berubah. Adapter menyimpan metadata envelope JSON
+Base64URL dengan prefix `W2B2:` pada `destinationIv`. Ciphertext dan
+authentication tag tetap berada di kolom `destinationCiphertext` dan
+`destinationAuthTag`.
 
 ```text
-[ Alamat Plaintext ]
-         |
-         v
-[ Validasi Input ]
-         |
-    (Gagal) ----------------> [ Throw Error ]
-         |
-      (Lolos)
-         |
-         v
-[ Ambil dan Validasi Kunci ]
-         |
-         v
-[ crypto.randomBytes(12) ]
-         |
-         v
-[ IV (12 Byte) ]
-         |
-         v
-[ createCipheriv('aes-256-gcm', key, iv) ]
-         |
-         v
-[ update() + final() ]
-         |
-         v
-[ Ciphertext Buffer ]
-         |
-         v
-[ getAuthTag() ]
-         |
-         v
-[ Authentication Tag (16 Byte) ]
-         |
-         v
-[ Encode ke Base64 ]
-         |
-         v
-[ EncryptedData { ciphertext, iv, authTag } ]
+destinationCiphertext = ciphertext hybrid Base64URL
+destinationIv          = "W2B2:" + metadata envelope Base64URL
+destinationAuthTag     = tag AES-GCM Base64URL
 ```
 
-### 3.2 Diagram Alir Dekripsi
+Jika `destinationIv` tidak memiliki prefix tersebut, pembaca menggunakan
+format lama AES-256-GCM/Base64. Dekripsi legacy memerlukan
+`WAY2BUY_ENCRYPTION_KEY`. Tidak ada proses rewrite otomatis atas pesanan
+terdahulu.
 
-```text
-[ EncryptedData { ciphertext, iv, authTag } ]
-         |
-         v
-[ Validasi Objek dan Format Base64 ]
-         |
-    (Gagal) ----------------> [ Throw Error ]
-         |
-      (Lolos)
-         |
-         v
-[ Validasi Kunci, IV, dan Auth Tag ]
-         |
-    (Gagal) ----------------> [ Throw Error ]
-         |
-      (Lolos)
-         |
-         v
-[ createDecipheriv('aes-256-gcm', key, ivBuf) ]
-         |
-         v
-[ decipher.setAuthTag(authTagBuf) ]
-         |
-         v
-[ decipher.update() + decipher.final() ]
-         |
-         +---- (Autentikasi Berhasil) ---> [ Plaintext String ]
-         |
-         +---- (Autentikasi Gagal) ------> [ Throw Error ]
+## 4. Registry dan lifecycle kunci
+
+Tabel aditif `CryptoKeyVersion` menyimpan ID, public key, status, dan waktu
+lifecycle. Status:
+
+| Status | Enkripsi baru | Dekripsi lama | Dicabut |
+|---|---:|---:|---:|
+| `ACTIVE` | Ya | Ya | Tidak |
+| `DECRYPT_ONLY` | Tidak | Ya | Dapat dicabut |
+| `REVOKED` | Tidak | Tidak | Sudah |
+
+Indeks unik parsial pada migration mempertahankan maksimal satu key `ACTIVE`.
+Transaksi aktivasi menurunkan kunci aktif sebelumnya menjadi `DECRYPT_ONLY`.
+Admin tidak dapat mencabut kunci aktif; kunci tersebut harus dirotasi terlebih
+dahulu.
+
+Pasangan kunci dibuat dengan:
+
+```powershell
+npm run crypto:keygen
 ```
 
-Proses dekripsi hanya mengembalikan plaintext setelah verifikasi authentication tag berhasil. Jika autentikasi gagal, proses dihentikan dan data tidak dikembalikan.
+Secara default private/public key file ditempatkan di `.lab/crypto-keys/`;
+folder `.lab/` tercatat pada `.gitignore`. `WAY2BUY_X25519_KEYRING_DIR` dapat
+menunjuk secret volume server. File private `<keyId>.pem` tidak ditampilkan,
+tidak disimpan di database, dan tidak dikirim ke browser. Public key hanya
+disimpan dalam registry ketika admin mengaktifkan key.
 
-### 3.3 Validasi Input dan Parameter
+Fitur admin tersedia di `/admin/kriptografi`. Page dan Server Action memeriksa
+sesi dan permission `kriptografi:kunci:kelola` milik role `ADMIN`. Endpoint
+dekripsi demo `/api/crypto` juga mensyaratkan permission
+`kriptografi:dekripsi`.
 
-Sebelum enkripsi dan dekripsi dilakukan, sistem menerapkan validasi berikut:
+## 5. Migration dan operasi deployment
 
-1. Alamat harus berupa string dan tidak boleh kosong.
-2. Panjang alamat dibatasi maksimal 500 karakter.
-3. Kunci harus tersedia dalam variabel lingkungan `WAY2BUY_ENCRYPTION_KEY`.
-4. Kunci harus memiliki panjang tepat 32 byte setelah di-decode dari Base64.
-5. Ciphertext, IV, dan authentication tag harus memiliki format Base64 yang valid.
-6. IV harus memiliki panjang 12 byte.
-7. Authentication tag harus memiliki panjang 16 byte.
-8. Ciphertext tidak boleh kosong.
+Migration registry tersedia pada
+`prisma/migrations/20261225213000_add_crypto_key_registry/migration.sql`.
+Migration ini belum diterapkan oleh pekerjaan implementasi. Sebelum
+menggunakan alur hybrid, deployment harus menerapkan migration yang ditinjau,
+memasang key file dengan akses terbatas, kemudian mengaktifkan key dari panel
+admin. Tanpa key aktif, jalur pesanan gagal tertutup; konfigurasi yang tidak
+tersedia tidak menyebabkan fallback ke enkripsi legacy untuk pesanan baru.
 
-Validasi tersebut bertujuan mencegah pemrosesan data yang tidak sesuai dengan parameter algoritma. Jika validasi gagal, sistem menghasilkan error dan tidak melanjutkan proses.
+Private key harus dicadangkan dan dipulihkan dengan kontrol akses yang sama
+ketatnya seperti secret produksi. Kehilangan file private dapat menghilangkan
+akses ke alamat pesanan yang dienkripsi menggunakan key tersebut. Revocation
+menyebabkan dekripsi key tersebut ditolak, sehingga tindakan ini harus
+dipertimbangkan setelah kebutuhan retensi dan backup dinilai.
 
----
+## 6. Validasi dan tes
 
-## 4. Keamanan Kunci (Key Management)
+Alamat divalidasi sebelum enkripsi. Parser memvalidasi versi, algoritma, key
+ID, canonical Base64URL, tipe kunci X25519, ukuran salt/nonce/tag, dan batas
+ciphertext.
 
-### 4.1 Penyimpanan Kunci
+Tes unit terkait:
 
-Kunci enkripsi tidak ditulis langsung di dalam source code maupun disimpan dalam repositori Git. Kunci dibaca melalui variabel lingkungan:
+- `tests/crypto-hybrid.test.ts`: round-trip hybrid, integritas metadata dan
+  ciphertext, key mismatch, adapter kolom Order, dan metadata rusak.
+- `tests/crypto-keyring.test.ts`: key aktif, rotasi, revocation, dekripsi
+  legacy AES, dan error input; Prisma di-mock serta filesystem memakai
+  direktori sementara.
+- `tests/api/crypto-route.test.ts`: session ADMIN, penolakan role PENGGUNA,
+  validasi, format hybrid/legacy, dan error layanan generik.
+- `tests/api/orders-crypto.test.ts`: Server Action dan route pesanan
+  menyimpan hasil keyring serta gagal tertutup jika enkripsi tidak tersedia.
+- `tests/admin/crypto-actions.test.ts`: akses lifecycle key hanya untuk
+  session ADMIN.
 
-```text
-WAY2BUY_ENCRYPTION_KEY
-```
-
-Pada lingkungan pengembangan lokal, variabel tersebut dapat disimpan di `.env.local`, yang harus dikecualikan dari repositori melalui `.gitignore`.
-
-File `.env.example` hanya berisi placeholder konfigurasi dan tidak boleh berisi kunci asli.
-
-### 4.2 Pembangkitan Kunci Acak
-
-Kunci AES-256 dapat dibangkitkan menggunakan modul `node:crypto` dengan perintah:
-
-```bash
-node -e "console.log(require('node:crypto').randomBytes(32).toString('base64'))"
-```
-
-Perintah tersebut menghasilkan 32 byte data acak kriptografis yang direpresentasikan dalam format Base64.
-
-Hasil pembangkitan harus disimpan sebagai secret di luar repositori. Kunci asli tidak boleh dibagikan atau dimasukkan ke dalam dokumentasi.
-
-### 4.3 Pemisahan Lingkungan dan Pengujian
-
-Pengujian otomatis pada `tests/crypto.test.ts` menggunakan kunci sintetis yang dibangkitkan secara dinamis saat runtime pengujian. Dengan demikian, pengujian tidak menggunakan kunci produksi dan tidak bergantung pada penyimpanan secret eksternal.
-
-### 4.4 Penggantian Kunci
-
-Kunci yang digunakan untuk mengenkripsi data pesanan yang sudah tersimpan harus dipertahankan agar data lama tetap dapat didekripsi.
-
-Pergantian kunci tidak boleh dilakukan secara langsung tanpa strategi migrasi atau enkripsi ulang terhadap data yang masih menggunakan kunci lama.
-
----
-
-## 5. Penggunaan Additional Authenticated Data (AAD)
-
-AES-GCM mendukung *Additional Authenticated Data* (AAD), yaitu data tambahan yang tidak dienkripsi tetapi ikut dilindungi oleh proses autentikasi.
-
-Pada implementasi Way2Buy saat ini, AAD belum digunakan. Keputusan ini diambil untuk mempertahankan kompatibilitas dengan lima data pesanan terenkripsi yang sudah tersimpan sebelumnya.
-
-Penambahan AAD tanpa mekanisme versi dan migrasi dapat menyebabkan data lama gagal didekripsi. Apabila AAD diperlukan pada pengembangan berikutnya, penerapannya harus disertai versi format ciphertext dan strategi migrasi data.
-
----
-
-## 6. Parameter dan Batasan Keamanan
-
-| Parameter | Nilai Implementasi | Keterangan |
-|---|---|---|
-| Algoritma | AES-256-GCM | Enkripsi terautentikasi |
-| Panjang kunci | 256-bit (32 byte) | Dibaca dari environment variable |
-| Panjang IV | 96-bit (12 byte) | Dibangkitkan menggunakan CSPRNG |
-| Authentication tag | 128-bit (16 byte) | Digunakan untuk verifikasi integritas |
-| Encoding plaintext | UTF-8 | Representasi teks sebelum enkripsi |
-| Encoding penyimpanan | Base64 | Representasi ciphertext, IV, dan tag |
-| Batas input | 1–500 karakter | Divalidasi sebelum enkripsi |
-| AAD | Tidak digunakan | Mempertahankan kompatibilitas data lama |
-
-IV dibangkitkan menggunakan `crypto.randomBytes(12)`. Penggunaan CSPRNG mengurangi kemungkinan IV yang sama terpakai kembali, tetapi tidak menjamin keunikan mutlak. Oleh karena itu, penggunaan IV tetap perlu mempertimbangkan batas jumlah enkripsi dengan kunci yang sama.
-
-IV acak juga tidak secara langsung mencegah *replay attack*. Pencegahan replay memerlukan mekanisme tambahan pada tingkat aplikasi, seperti pencatatan nonce, timestamp, atau validasi status transaksi.
-
----
-
-## 7. Kesimpulan Rancangan
-
-Komponen kriptografi Way2Buy dirancang menggunakan AES-256-GCM dengan kunci 256-bit, IV 96-bit, dan authentication tag 128-bit. Implementasi memanfaatkan modul resmi `node:crypto` dari Node.js.
-
-Perlindungan difokuskan pada alamat pengiriman konsumen sebagai aset D-05. Kunci disimpan di luar repositori melalui variabel lingkungan, sedangkan input dan parameter kriptografi divalidasi sebelum diproses.
-
-Penggunaan AES-256-GCM memberikan perlindungan kerahasiaan dan integritas. Jika ciphertext, authentication tag, atau kunci tidak sesuai, proses dekripsi ditolak. AAD belum digunakan untuk menjaga kompatibilitas dengan data pesanan yang telah terenkripsi sebelumnya.
+Tes tidak boleh mengandalkan database development atau memuat file `.env`.
+Perubahan status dan hasil tes harus dicatat berdasarkan eksekusi aktual.

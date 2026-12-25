@@ -9,10 +9,12 @@ describe("otorisasi item", () => {
     expect(boleh(pengguna, "item:buat")).toBe(true);
     expect(boleh(pengguna, "item:kelola-semua")).toBe(false);
     expect(boleh(pengguna, "kriptografi:dekripsi")).toBe(false);
+    expect(boleh(pengguna, "kriptografi:kunci:kelola")).toBe(false);
     expect(boleh(pengguna, "pengguna:lihat")).toBe(false);
     expect(boleh(pengguna, "pengguna:ubah-peran")).toBe(false);
     expect(boleh(admin, "item:kelola-semua")).toBe(true);
     expect(boleh(admin, "kriptografi:dekripsi")).toBe(true);
+    expect(boleh(admin, "kriptografi:kunci:kelola")).toBe(true);
     expect(boleh(admin, "pengguna:ubah-peran")).toBe(true);
   });
 

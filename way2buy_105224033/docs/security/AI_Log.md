@@ -66,3 +66,30 @@ Pemeriksaan tambahan terhadap tipe data dilakukan menggunakan perintah `npx tsc 
 ## 7. Pernyataan Penggunaan AI
 
 AI digunakan sebagai alat bantu dalam proses pembelajaran, peninjauan kode, penyusunan dokumentasi, dan pengembangan skenario pengujian. Seluruh saran yang digunakan tetap diperiksa dan disesuaikan dengan kebutuhan aplikasi Way2Buy. Tanggung jawab atas kode akhir, pengujian, dan hasil implementasi berada pada pengembang.
+
+## 8. Pekerjaan hybrid encryption
+
+Pada tahap Tugas 3, AI membantu meninjau dan mengimplementasikan migrasi
+bertahap dari enkripsi AES legacy ke X25519 + HKDF-SHA-256 + AES-256-GCM.
+Perubahan yang ditinjau meliputi:
+
+- `lib/crypto/hybrid.ts` dan `lib/crypto/keyring.ts`.
+- `scripts/crypto/generate-keypair.ts`, registry Prisma, dan migration aditif.
+- Integrasi enkripsi pada Server Action dan endpoint pesanan.
+- Permission admin, halaman pengelolaan lifecycle key, dan endpoint demo.
+- Tes unit dengan data sintetis serta Prisma yang di-mock.
+- Pembaruan dokumen keputusan, rancangan, dan README.
+
+Private key tidak dicetak ke terminal atau disimpan di database. Migration
+disiapkan tetapi tidak dijalankan. Hasil validasi implementasi tahap ini:
+
+- Tes Vitest mock/unit: 6 file, 28 tes lulus; seluruh akses Prisma pada tes
+  keyring di-mock.
+- `npm run lint`: lulus.
+- `npx tsc --noEmit`: lulus setelah koreksi tipe.
+- `git diff --check`: lulus.
+- `npm run crypto:keygen` diuji menggunakan direktori sementara; proses hanya
+  menampilkan ID key, kedua file dibuat, dan direktori sementara dihapus.
+- Tidak ada migration atau operasi database yang dijalankan.
+
+Hasil historis pada bagian 6 hanya merujuk pada pengujian AES sebelumnya.
