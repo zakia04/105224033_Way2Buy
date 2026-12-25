@@ -1,0 +1,9 @@
+HTTP/1.1 200 OK
+Vary: rsc, next-router-state-tree, next-router-prefetch, next-router-segment-prefetch, Accept-Encoding
+content-type: application/json
+Date: Fri, 25 Dec 2026 09:56:30 GMT
+Connection: keep-alive
+Keep-Alive: timeout=5
+Transfer-Encoding: chunked
+
+{"id":"P9001","name":"Item Lab Ani Diubah oleh Budi","category":"Lab","origin":"Lab lokal","price":1000,"rating":5,"illustration":"Item","description":"Item sintetis untuk pengujian Modul 11.","createdAt":"2026-12-25T09:50:59.689Z","updatedAt":"2026-12-25T09:56:30.004Z","pemilikId":"wju5WmBjM9bNlvGdidA1oKn1H2FVKSHN"}

@@ -31,3 +31,17 @@ export async function buatItemMilik(p: Pengguna, data: DataBuatItem) {
     data: { ...data, pemilikId: p.id },
   });
 }
+
+export async function cariItem(q: string) {
+  return prisma.product.findMany({
+    where: { name: { contains: q, mode: "insensitive" } },
+    orderBy: { id: "asc" },
+    take: 50,
+    select: {
+      id: true,
+      name: true,
+      description: true,
+      tersedia: true,
+    },
+  });
+}

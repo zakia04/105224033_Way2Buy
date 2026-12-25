@@ -23,6 +23,7 @@ model Product {
   rating       Float
   illustration String
   description  String
+  tersedia     Boolean  @default(true)
   createdAt    DateTime @default(now())
   updatedAt    DateTime @updatedAt
   pemilikId    String?

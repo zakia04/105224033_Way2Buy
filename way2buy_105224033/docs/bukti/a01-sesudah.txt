@@ -1,0 +1,9 @@
+HTTP/1.1 404 Not Found
+Vary: rsc, next-router-state-tree, next-router-prefetch, next-router-segment-prefetch, Accept-Encoding
+content-type: application/problem+json
+Date: Fri, 25 Dec 2026 10:07:26 GMT
+Connection: keep-alive
+Keep-Alive: timeout=5
+Transfer-Encoding: chunked
+
+{"type":"about:blank","title":"Not Found","status":404,"detail":"Produk P9001 tidak ditemukan."}
