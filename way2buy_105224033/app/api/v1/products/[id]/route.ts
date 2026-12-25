@@ -3,6 +3,7 @@ import { Prisma } from "@/generated/prisma/client";
 import { prisma } from "@/lib/prisma";
 import { bacaId, bacaJson, galatValidasi, problem } from "@/lib/api/problem";
 import { skemaProdukUbah } from "@/lib/schema/product.schema";
+import { catatKejadian } from "@/lib/audit";
 import { ambilSesi } from "@/lib/dal";
 import { cakupanItem, type Pengguna } from "@/lib/otorisasi";
 import { hapusItemMilik } from "@/lib/layanan/item";
@@ -54,16 +55,16 @@ export async function PATCH(request: Request, { params }: Ctx) {
   const id = await bacaId(params);
   if (id === null) return idTidakSah();
 
-  const p: Pengguna = {
-    id: sesi.user.id,
-    peran: sesi.user.role,
-  };
   const body = await bacaJson(request);
   if (!body.ok) return body.res;
 
   const hasil = skemaProdukUbah.safeParse(body.data);
   if (!hasil.success) return galatValidasi(hasil.error);
 
+  const p: Pengguna = {
+    id: sesi.user.id,
+    peran: sesi.user.role,
+  };
   const cakupan = cakupanItem(p);
   let product: Awaited<ReturnType<typeof prisma.product.findFirst>>;
   try {
@@ -71,7 +72,14 @@ export async function PATCH(request: Request, { params }: Ctx) {
       where: { id, ...cakupan },
       data: hasil.data,
     });
-    if (perubahan.count === 0) return tidakAda(id);
+    if (perubahan.count === 0) {
+      catatKejadian("akses_ditolak", {
+        userId: p.id,
+        itemId: id,
+        rute: "PATCH /api/v1/products/[id]",
+      });
+      return tidakAda(id);
+    }
 
     product = await prisma.product.findFirst({
       where: { id, ...cakupan },
