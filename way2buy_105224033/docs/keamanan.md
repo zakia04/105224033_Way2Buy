@@ -135,3 +135,19 @@ logging.
 
 Karena beberapa kontrol deployment dan operasi belum terverifikasi, dokumen ini
 tidak menyatakan sistem bebas kerentanan dan tidak menjadi persetujuan rilis.
+
+## 8. Tindak lanjut audit dependensi Modul 12 (`npm audit`)
+
+Pemeriksaan `npm audit --omit=dev --audit-level=high` dijalankan pada Modul 12
+(keluaran lengkap disimpan di [`bukti/audit-modul-12.txt`](./bukti/audit-modul-12.txt),
+kode keluar `1`) dan melaporkan **4 kerentanan tingkat `high`** (tidak ada `critical`):
+
+| Paket | Tingkat | Advisory | Asal dependensi | Status / mitigasi |
+|---|---|---|---|---|
+| `effect` (`<=3.22.0`) | `high` | GHSA-7589-6fvf-x4pw (ReDoS pada `Schema.TemplateLiteral`) | Transitif melalui `@prisma/config` → `prisma` | Perbaikan otomatis memerlukan `npm audit fix --force` ke `prisma@8.0.1` (kenaikan versi mayor/breaking). Aplikasi tidak memakai `Schema.TemplateLiteral` secara langsung; `prisma` CLI tidak diekspos ke input pengguna. |
+| `mysql2` (`<=3.24.6`) | `high` | GHSA-f763-mv98-7rv9 (SQL injection pada mode `NO_BACKSLASH_ESCAPES`) | Transitif melalui `prisma` | Perbaikan otomatis memerlukan `prisma@8.0.1` (breaking). Way2Buy menggunakan PostgreSQL (`@prisma/adapter-pg`), bukan MySQL, sehingga jalur kode `mysql2` tidak digunakan di runtime aplikasi. |
+
+`npm audit fix --force` sengaja **tidak dijalankan** agar tidak menaikkan versi
+mayor Prisma tanpa pengujian migrasi penuh. Pemantauan pembaruan dependensi
+dilakukan secara berkala melalui konfigurasi `.github/dependabot.yml` (mingguan,
+maksimal 5 pull request).

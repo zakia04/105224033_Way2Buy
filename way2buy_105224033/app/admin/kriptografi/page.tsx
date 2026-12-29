@@ -5,6 +5,8 @@ import type { CryptoKeyMetadata } from "@/lib/crypto/keyring";
 import { sesiWajib } from "@/lib/dal";
 import { boleh } from "@/lib/otorisasi";
 
+export const instant = false;
+
 const statusMessages: Record<string, string> = {
   success: "Operasi pengelolaan kunci berhasil.",
   invalid: "ID kunci atau operasi tidak valid.",

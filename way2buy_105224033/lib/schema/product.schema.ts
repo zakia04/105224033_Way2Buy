@@ -8,7 +8,7 @@ export const KATEGORI_PRODUK = [
 ] as const;
 
 // Aturan field dasar untuk Product Way2Buy
-export const skemaProdukDasar = z.object({
+export const skemaProdukDasar = z.strictObject({
   name: z
     .string()
     .trim()
