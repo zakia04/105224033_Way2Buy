@@ -57,7 +57,7 @@ function assertKeyId(keyId: string) {
 
 function keyDirectory() {
   const configured = process.env.WAY2BUY_X25519_KEYRING_DIR?.trim();
-  return path.resolve(configured || ".lab/crypto-keys");
+  return path.resolve(/*turbopackIgnore: true*/ configured || ".lab/crypto-keys");
 }
 
 async function readPrivateKey(keyId: string): Promise<string> {

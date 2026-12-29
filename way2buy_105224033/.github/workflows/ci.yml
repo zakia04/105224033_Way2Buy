@@ -1,0 +1,94 @@
+name: Way2Buy CI
+
+on:
+  pull_request:
+    branches: [main]
+  push:
+    branches: [main]
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ci-${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  verifikasi:
+    name: Lint, Typecheck, Vitest, Build & Playwright
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+
+    services:
+      postgres:
+        image: postgres:18
+        env:
+          POSTGRES_USER: ci_user
+          POSTGRES_PASSWORD: ci_password_only
+          POSTGRES_DB: way2buy_uji
+        ports:
+          - 5432:5432
+        options: >-
+          --health-cmd="pg_isready -U ci_user -d way2buy_uji"
+          --health-interval=10s
+          --health-timeout=5s
+          --health-retries=5
+
+    env:
+      DATABASE_URL: postgresql://ci_user:ci_password_only@127.0.0.1:5432/way2buy_uji?schema=public
+      BETTER_AUTH_URL: http://127.0.0.1:3100
+      BETTER_AUTH_SECRET: ${{ secrets.BETTER_AUTH_SECRET_CI }}
+      WAY2BUY_LOG_IDENTITY_SECRET: ${{ secrets.WAY2BUY_LOG_IDENTITY_SECRET_CI }}
+      SANDI_UJI: ${{ secrets.SANDI_UJI_CI }}
+      CUACA_API_URL: https://api.open-meteo.invalid/v1/forecast
+      CI: "1"
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Setup Node.js 24
+        uses: actions/setup-node@v4
+        with:
+          node-version: "24"
+          cache: "npm"
+
+      - name: Install dependencies
+        run: npm ci
+
+      - name: Generate Prisma Client
+        run: npm run db:generate
+
+      - name: Lint (ESLint)
+        run: npm run lint
+
+      - name: TypeScript typecheck
+        run: npx tsc --noEmit
+
+      - name: Apply Prisma migrations (deploy) on CI database
+        run: npx prisma migrate deploy
+
+      - name: Run Vitest unit & integration tests
+        run: npm run test:cakupan
+
+      - name: Seed synthetic test accounts and items
+        run: npx tsx prisma/seed-uji.ts
+
+      - name: Next.js production build
+        run: npm run build
+
+      - name: Install Playwright Chromium
+        run: npx playwright install --with-deps chromium
+
+      - name: Run Playwright E2E tests
+        run: npx playwright test
+
+      - name: Upload Playwright report and trace artifacts
+        if: ${{ !cancelled() }}
+        uses: actions/upload-artifact@v4
+        with:
+          name: playwright-report
+          path: |
+            playwright-report/
+            test-results/
+          retention-days: 14

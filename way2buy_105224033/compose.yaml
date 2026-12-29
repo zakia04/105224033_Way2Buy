@@ -1,46 +1,105 @@
+# ==============================================================================
+# Way2Buy — Docker Compose (PostgreSQL 18 + Migrasi + Aplikasi)
+# ==============================================================================
+# Perintah umum:
+#   docker compose up -d --build
+#   docker compose ps -a
+#   docker compose logs -f app
+#   docker compose stop        (aman, tidak menghapus volume/data)
+#   docker compose down        (aman, jangan gunakan -v bila data ingin disimpan)
 
 services:
-  way2buy:
-    build:
-      context: .
-      dockerfile: Dockerfile
-    container_name: way2buy-app
+  db:
+    image: postgres:18-alpine
     restart: unless-stopped
-
-    ports:
-      - "127.0.0.1:3000:3000"
-
-    env_file:
-      - .env
-
     environment:
-      NODE_ENV: production
-      PORT: 3000
-      HOSTNAME: 0.0.0.0
-      WAY2BUY_X25519_KEYRING_DIR: /run/secrets/way2buy-keyring
-
+      POSTGRES_USER: ${POSTGRES_USER:-way2buy}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?Set POSTGRES_PASSWORD di .env.docker atau environment shell}
+      POSTGRES_DB: ${POSTGRES_DB:-way2buy}
     volumes:
-      - type: bind
-        source: ./.lab/crypto-keys
-        target: /run/secrets/way2buy-keyring
-        read_only: true
-
-    security_opt:
-      - no-new-privileges:true
-
-    cap_drop:
-      - ALL
-
-    read_only: true
-
-    tmpfs:
-      - /tmp:size=64M,mode=1777
-      - /app/.next/cache:size=64M,mode=1777
-
-    init: true
-
+      # PostgreSQL 18 menggunakan /var/lib/postgresql sebagai mount point utama.
+      - way2buy_pgdata:/var/lib/postgresql
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U $${POSTGRES_USER} -d $${POSTGRES_DB}"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+      start_period: 10s
+    # Port database sengaja TIDAK dipublikasikan ke host secara default.
     logging:
       driver: local
       options:
         max-size: "10m"
         max-file: "5"
+
+  migrate:
+    build:
+      context: .
+      dockerfile: Dockerfile
+      target: builder
+    restart: "no"
+    depends_on:
+      db:
+        condition: service_healthy
+    environment:
+      DATABASE_URL: postgresql://${POSTGRES_USER:-way2buy}:${POSTGRES_PASSWORD:?Set POSTGRES_PASSWORD di .env.docker atau environment shell}@db:5432/${POSTGRES_DB:-way2buy}?schema=public
+    command: ["npx", "prisma", "migrate", "deploy"]
+    logging:
+      driver: local
+      options:
+        max-size: "10m"
+        max-file: "5"
+
+  app:
+    build:
+      context: .
+      dockerfile: Dockerfile
+      target: runner
+    container_name: way2buy-app
+    restart: unless-stopped
+    depends_on:
+      db:
+        condition: service_healthy
+      migrate:
+        condition: service_completed_successfully
+    ports:
+      - "127.0.0.1:3000:3000"
+    env_file:
+      - path: .env.docker
+        required: false
+    environment:
+      NODE_ENV: production
+      PORT: "3000"
+      HOSTNAME: "0.0.0.0"
+      DATABASE_URL: postgresql://${POSTGRES_USER:-way2buy}:${POSTGRES_PASSWORD:?Set POSTGRES_PASSWORD di .env.docker atau environment shell}@db:5432/${POSTGRES_DB:-way2buy}?schema=public
+      WAY2BUY_X25519_KEYRING_DIR: /run/secrets/way2buy-keyring
+    volumes:
+      - type: bind
+        source: ./.lab/crypto-keys
+        target: /run/secrets/way2buy-keyring
+        read_only: true
+        bind:
+          create_host_path: true
+    healthcheck:
+      test: ["CMD", "node", "-e", "fetch('http://127.0.0.1:3000/api/health').then((r) => process.exit(r.ok ? 0 : 1)).catch(() => process.exit(1))"]
+      interval: 30s
+      timeout: 5s
+      retries: 3
+      start_period: 20s
+    security_opt:
+      - no-new-privileges:true
+    cap_drop:
+      - ALL
+    read_only: true
+    tmpfs:
+      - /tmp:size=64M,mode=1777
+      - /app/.next/cache:size=64M,mode=1777
+    init: true
+    logging:
+      driver: local
+      options:
+        max-size: "10m"
+        max-file: "5"
+
+volumes:
+  way2buy_pgdata:
