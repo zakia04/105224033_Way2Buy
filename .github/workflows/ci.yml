@@ -76,8 +76,10 @@ jobs:
       - name: Run Vitest unit & integration tests
         run: npm run test:cakupan
 
-      - name: Seed synthetic test accounts and items
-        run: npx tsx prisma/seed-uji.ts
+      - name: Reset CI test database and seed synthetic test accounts
+        run: |
+          npx prisma migrate reset --force
+          npx tsx prisma/seed-uji.ts
 
       - name: Next.js production build
         run: npm run build
