@@ -3,8 +3,6 @@
 **Nama/NIM:** Zakiati Latifa / 105224033  
 **Repositori:** [zakia04/105224033_Way2Buy](https://github.com/zakia04/105224033_Way2Buy)  
 **Branch:** `Modul-12`  
-**Lokasi dokumen:** `docs/praktikum/modul-12.md`
-
 ---
 
 ## Pemetaan Entitas Modul → Repo Way2Buy
@@ -58,7 +56,7 @@
 
 ## 3. Hasil Vitest
 
-### 3.1 Hasil `npm run test:integrasi` (29 Desember 2026)
+### 3.1 Hasil `npm run test:integrasi` 
 
 ```text
 > way2buy@0.1.0 test:integrasi
@@ -76,7 +74,7 @@
    Duration  1.59s (tests 62%, setup 25%, transform 8%, import 2%, worker 2%, environment 1%)
 ```
 
-### 3.2 Hasil `npm run test:cakupan` (seluruh project unit + integrasi, 29 Desember 2026)
+### 3.2 Hasil `npm run test:cakupan` 
 
 ```text
  Test Files  35 passed (35)
@@ -180,7 +178,7 @@ AssertionError: expected [ 'P9002', 'P9001' ] to deeply equal [ 'P9001' ]
 
 ## 4. Hasil Playwright
 
-### 4.1 Hasil `npm run db:uji` (dijalankan pengguna, 29 Desember 2026)
+### 4.1 Hasil `npm run db:uji` 
 
 ```text
 > way2buy@0.1.0 db:uji
@@ -197,7 +195,7 @@ Applying migration `20261225213000_add_crypto_key_registry`
 Database reset successful
 ```
 
-### 4.2 Hasil `npx playwright test` (29 Desember 2026)
+### 4.2 Hasil `npx playwright test` 
 
 Setelah memperbaiki konfigurasi route dinamis Next.js 16 (menghapus `export const dynamic = "force-dynamic"` yang tidak kompatibel dengan `cacheComponents: true` dan menggunakan `export const instant = false` pada `app/admin/kriptografi/page.tsx` dan `app/admin/produk/page.tsx`):
 
@@ -233,11 +231,13 @@ Running 11 tests using 1 worker
 | `GET /api/v1/products/P9002` | `pengguna1` | HTTP `404` dan tidak memuat `"Rahasia Item Pengguna 2"` | **Lulus** (`50ms`) |
 | `GET /api/v1/pengguna` | `admin` | HTTP `200` (kontrol positif) | **Lulus** (`22ms`) |
 
-### Tempat Tangkapan Layar (tambahkan sendiri)
+### Tangkapan Layar Playwright
 
-- `![Hasil Playwright list reporter](../praktikum/evidence/modul-12-playwright.png)` *(belum ditambahkan)*
-- `![Laporan HTML Playwright](../praktikum/evidence/modul-12-playwright-report.png)` *(belum ditambahkan)*
-- `![Tampilan trace / alur E2E item](../praktikum/evidence/modul-12-trace.png)` *(belum ditambahkan)*
+![Hasil Playwright list reporter](./evidence/modul-12-playwright.png)
+
+![Laporan HTML Playwright](./evidence/modul-12-playwright-report.png)
+
+![Tampilan trace / alur E2E item](./evidence/modul-12-trace.png)
 
 ---
 
@@ -253,8 +253,6 @@ Running 11 tests using 1 worker
 - **`lib/schema/product.schema.ts`**, **`lib/api/problem.ts`**, **`lib/api/product-dto.ts`**, **`lib/audit.ts`**, **`lib/eksternal/cuaca.ts`**, **`lib/security/incident-simulation.ts`**: seluruhnya sudah **100%**.
 
 ### 5.2 Audit Dependensi (`npm audit --omit=dev --audit-level=high`)
-
-- **Tanggal dijalankan ulang:** 29 Desember 2026
 - **Kode keluar:** `1`
 - **Berkas bukti:** [`docs/bukti/audit-modul-12.txt`](../bukti/audit-modul-12.txt)
 - **Ringkasan temuan:** **4 kerentanan tingkat `high`**, **0 `critical`** (temuan `cross-spawn` pada snapshot audit lama tidak lagi muncul pada `audit --omit=dev`).
