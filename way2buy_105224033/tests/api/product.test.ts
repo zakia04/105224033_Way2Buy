@@ -40,8 +40,8 @@ function assertTestDatabase() {
   }
 
   const databaseName = decodeURIComponent(new URL(databaseUrl).pathname.slice(1));
-  if (databaseName !== "produk_test") {
-    throw new Error("Pengujian API hanya boleh memakai database produk_test.");
+  if (!databaseName.includes("_uji")) {
+    throw new Error("Pengujian API hanya boleh memakai database yang namanya memuat _uji.");
   }
 }
 

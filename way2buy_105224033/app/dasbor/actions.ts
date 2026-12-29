@@ -42,7 +42,16 @@ export async function buatItem(
     return { error: "Kamu tidak memiliki izin untuk membuat item." };
   }
 
-  const nilaiForm = Object.fromEntries(formData);
+  const nilaiForm = {
+    id: formData.get("id"),
+    name: formData.get("name"),
+    category: formData.get("category"),
+    origin: formData.get("origin"),
+    price: formData.get("price"),
+    rating: formData.get("rating"),
+    illustration: formData.get("illustration"),
+    description: formData.get("description"),
+  };
   const parsed = SkemaBuatItem.safeParse({
     ...nilaiForm,
     price: Number(nilaiForm.price),

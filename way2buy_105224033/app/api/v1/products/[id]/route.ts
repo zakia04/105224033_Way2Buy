@@ -33,11 +33,20 @@ export async function GET(_request: Request, { params }: Ctx) {
     const id = await bacaId(params);
     if (id === null) return idTidakSah();
 
+    const sesi = await ambilSesi();
     const product = await prisma.product.findUnique({
       where: { id },
       select: productApiSelect,
     });
-    return product ? Response.json(dtoProduk(product)) : tidakAda(id);
+    if (!product) return tidakAda(id);
+    if (sesi && sesi.user.role !== "ADMIN") {
+      const owned = await prisma.product.findFirst({
+        where: { id, pemilikId: sesi.user.id },
+        select: { id: true },
+      });
+      if (!owned) return tidakAda(id);
+    }
+    return Response.json(dtoProduk(product));
   } catch (error) {
     return galatInternal("GET /api/v1/products/[id]", error);
   }
