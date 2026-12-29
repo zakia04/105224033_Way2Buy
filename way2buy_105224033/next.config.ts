@@ -2,7 +2,24 @@
 import type { NextConfig } from "next";
 
 const nextConfig: NextConfig = {
-  output: "standalone",
+  ...(process.env.BUILD_STANDALONE === "1"
+    ? { output: "standalone" as const }
+    : {}),
+  outputFileTracingExcludes: {
+    "*": [
+      ".env",
+      ".env.*",
+      ".lab/**",
+      "docs/**",
+      "notes/**",
+      "security/**",
+      "tests/**",
+      "e2e/**",
+      "coverage/**",
+      "playwright-report/**",
+      "test-results/**",
+    ],
+  },
 
   experimental: {
     agentFeedback: true,

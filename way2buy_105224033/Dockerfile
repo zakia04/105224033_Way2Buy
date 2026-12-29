@@ -1,52 +1,55 @@
+# syntax=docker/dockerfile:1
 
-# Base image
-FROM node:22-alpine AS base
-
-# Install dependencies
-FROM base AS deps
+# ==============================================================================
+# Stage 1: deps — Pasang dependensi tanpa menjalankan postinstall prematur
+# ==============================================================================
+FROM node:24-slim AS deps
 WORKDIR /app
 
 COPY package.json package-lock.json ./
-RUN npm ci
+RUN npm ci --ignore-scripts
 
-# Build application
-FROM base AS builder
+# ==============================================================================
+# Stage 2: builder — Generate Prisma Client & build Next.js standalone
+# ==============================================================================
+FROM node:24-slim AS builder
 WORKDIR /app
 
 COPY --from=deps /app/node_modules ./node_modules
 COPY . .
 
-# Generate Prisma Client
-RUN npm run db:generate
-
-# Dummy URL untuk proses build Next.js
+# Nilai tiruan hanya untuk tahap build; tidak pernah menghubungi database produksi.
 ENV DATABASE_URL="postgresql://build:build@127.0.0.1:5432/build_db"
+ENV BUILD_STANDALONE=1
+ENV NEXT_TELEMETRY_DISABLED=1
 
-# Build Next.js
+RUN npm run db:generate
 RUN npm run build
+RUN rm -f /app/.next/standalone/.env*
 
-# Production image
-FROM base AS runner
+# ==============================================================================
+# Stage 3: runner — Runtime minimal, non-root (`node`), tanpa source/secret
+# ==============================================================================
+FROM node:24-slim AS runner
 WORKDIR /app
 
 ENV NODE_ENV=production
 ENV PORT=3000
 ENV HOSTNAME=0.0.0.0
+ENV NEXT_TELEMETRY_DISABLED=1
 
-# Create non-root user
-RUN addgroup --system --gid 1001 nodejs \
-    && adduser --system --uid 1001 nextjs
+# Salin hanya artefak standalone, aset statis, dan Prisma Client hasil generate.
+# Catatan: repositori ini tidak memiliki direktori public/.
+COPY --from=builder --chown=node:node /app/.next/standalone ./
+COPY --from=builder --chown=node:node /app/.next/static ./.next/static
+COPY --from=builder --chown=node:node /app/generated/prisma ./generated/prisma
 
-# Copy Next.js standalone output
-COPY --from=builder --chown=nextjs:nodejs /app/.next/standalone ./
-COPY --from=builder --chown=nextjs:nodejs /app/.next/static ./.next/static
-
-# Copy generated Prisma Client
-COPY --from=builder --chown=nextjs:nodejs /app/generated/prisma ./generated/prisma
-
-# Run as non-root
-USER nextjs
+# Jalankan sebagai pengguna non-root bawaan image Node.js resmi.
+USER node
 
 EXPOSE 3000
+
+HEALTHCHECK --interval=30s --timeout=5s --start-period=20s --retries=3 \
+  CMD ["node", "-e", "fetch('http://127.0.0.1:' + (process.env.PORT || 3000) + '/api/health').then((r) => process.exit(r.ok ? 0 : 1)).catch(() => process.exit(1))"]
 
 CMD ["node", "server.js"]
